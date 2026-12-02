@@ -147,6 +147,15 @@ export function GrenadeManager({
     const vol = Math.max(0.15, 1 - distToLocal / 42);
     soundEngine.playExplosion(vol);
 
+    if (distToLocal < 24) {
+      const trauma = Math.pow(Math.max(0, 1 - distToLocal / 24), 1.4);
+      worldRuntime.explosionShakeIntensity = Math.max(
+        worldRuntime.explosionShakeIntensity,
+        trauma
+      );
+      worldRuntime.explosionShakeAt = performance.now();
+    }
+
     if (!g.isLocal) return;
 
     const store = useGameStore.getState();

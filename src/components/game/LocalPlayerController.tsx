@@ -232,6 +232,7 @@ export function LocalPlayerController({
     };
 
     const onMouseDown = (e: MouseEvent) => {
+      if (e.target !== gl.domElement) return;
       if (e.button === 2) {
         rightMouseDownRef.current = true;
         return;
@@ -452,11 +453,31 @@ export function LocalPlayerController({
     recoilKickRef.current = Math.max(0, recoilKickRef.current - delta * 0.35);
 
     const eyeY = pos.y + (crouched ? 1.05 : 1.56);
-    camera.position.set(pos.x, eyeY, pos.z);
+
+    // Distance-attenuated explosion trauma shake
+    let shakeX = 0;
+    let shakeY = 0;
+    let shakeRoll = 0;
+    if (worldRuntime.explosionShakeIntensity > 0.005) {
+      const ageShake = (now - worldRuntime.explosionShakeAt) / 450;
+      if (ageShake >= 1) {
+        worldRuntime.explosionShakeIntensity = 0;
+      } else {
+        const amp = worldRuntime.explosionShakeIntensity * (1 - ageShake);
+        shakeX = Math.sin(now * 0.075) * 0.08 * amp;
+        shakeY = Math.cos(now * 0.095) * 0.09 * amp;
+        shakeRoll = Math.sin(now * 0.065) * 0.045 * amp;
+      }
+    }
+
+    camera.position.set(pos.x + shakeX, eyeY + shakeY, pos.z);
     _euler.set(
-      Math.max(-1.45, Math.min(1.45, pitchRef.current + recoilPitchRef.current)),
-      yawRef.current,
-      0,
+      Math.max(
+        -1.45,
+        Math.min(1.45, pitchRef.current + recoilPitchRef.current + shakeY * 0.4)
+      ),
+      yawRef.current + shakeX * 0.35,
+      shakeRoll,
       "YXZ"
     );
     camera.quaternion.setFromEuler(_euler);

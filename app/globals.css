@@ -20,6 +20,12 @@ body {
   user-select: none;
 }
 
+input[type="range"] {
+  user-select: auto;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .clip-chamfer {
   clip-path: polygon(
     14px 0,
