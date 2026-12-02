@@ -7,6 +7,7 @@ import {
   Flame,
   LogOut,
   RotateCcw,
+  Settings,
   Shield,
   Skull,
   Trophy,
@@ -115,13 +116,20 @@ export function GameHUD() {
   const tabScoreboardOpen = useGameStore((s) => s.tabScoreboardOpen);
   const mouseSensitivity = useGameStore((s) => s.mouseSensitivity);
   const soundEnabled = useGameStore((s) => s.soundEnabled);
+  const crosshairColor = useGameStore((s) => s.crosshairColor);
+  const crosshairDynamic = useGameStore((s) => s.crosshairDynamic);
+  const showMinimap = useGameStore((s) => s.showMinimap);
+  const showKillFeed = useGameStore((s) => s.showKillFeed);
+  const showFps = useGameStore((s) => s.showFps);
   const winner = useGameStore((s) => s.winner);
 
   const setMouseSensitivity = useGameStore((s) => s.setMouseSensitivity);
   const setSoundEnabled = useGameStore((s) => s.setSoundEnabled);
+  const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const startBotMatch = useGameStore((s) => s.startBotMatch);
   const returnToLobby = useGameStore((s) => s.returnToLobby);
 
+  const [fps, setFps] = useState(60);
   const [hudSample, setHudSample] = useState({
     now: 0,
     spreadPx: 8,
@@ -129,14 +137,34 @@ export function GameHUD() {
   });
 
   useEffect(() => {
+    let frames = 0;
+    let lastFpsSample = performance.now();
+    let rafId = 0;
+
+    const tickFps = () => {
+      frames++;
+      const now = performance.now();
+      if (now - lastFpsSample >= 500) {
+        setFps(Math.round((frames * 1000) / (now - lastFpsSample)));
+        frames = 0;
+        lastFpsSample = now;
+      }
+      rafId = requestAnimationFrame(tickFps);
+    };
+    rafId = requestAnimationFrame(tickFps);
+
     const id = setInterval(() => {
+      const dynamic = useGameStore.getState().crosshairDynamic;
       setHudSample({
         now: performance.now(),
-        spreadPx: Math.round(6 + worldRuntime.localSpread * 420),
+        spreadPx: dynamic ? Math.round(6 + worldRuntime.localSpread * 420) : 8,
         ads: worldRuntime.localAds,
       });
     }, 35);
-    return () => clearInterval(id);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearInterval(id);
+    };
   }, []);
 
   if (phase === "lobby") return null;
@@ -297,9 +325,17 @@ export function GameHUD() {
         </div>
       )}
 
+      {/* Top-Left Live FPS Telemetry */}
+      {showFps && (
+        <div className="fixed left-4 top-4 clip-chamfer-sm border border-white/15 bg-slate-950/80 px-3 py-1 font-mono text-[11px] font-bold text-emerald-300 backdrop-blur-md">
+          FPS <span className="text-white">{fps}</span>
+        </div>
+      )}
+
       {/* Top-Right Kill Feed */}
-      <div className="fixed right-4 top-4 flex flex-col items-end gap-1">
-        {killFeed.map((item) => (
+      {showKillFeed && (
+        <div className="fixed right-4 top-4 flex flex-col items-end gap-1">
+          {killFeed.map((item) => (
           <div
             key={item.id}
             className="clip-chamfer-sm flex items-center gap-2 border-r-2 border-white/25 bg-slate-950/80 px-3 py-1 text-xs backdrop-blur-md"
@@ -328,29 +364,42 @@ export function GameHUD() {
             </span>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Dynamic Spread Crosshair + Hitmarker + Circular Reload */}
       {localAlive && pointerLocked && (
         <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <div className="relative flex items-center justify-center">
-            {!hudSample.ads && (
+            {(!hudSample.ads || !crosshairDynamic) && (
               <>
                 <span
-                  className="absolute h-2.5 w-[2px] bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
-                  style={{ transform: `translateY(-${hudSample.spreadPx}px)` }}
+                  className="absolute h-2.5 w-[2px] shadow-[0_0_2px_rgba(0,0,0,0.95)]"
+                  style={{
+                    backgroundColor: crosshairColor,
+                    transform: `translateY(-${hudSample.spreadPx}px)`,
+                  }}
                 />
                 <span
-                  className="absolute h-2.5 w-[2px] bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
-                  style={{ transform: `translateY(${hudSample.spreadPx}px)` }}
+                  className="absolute h-2.5 w-[2px] shadow-[0_0_2px_rgba(0,0,0,0.95)]"
+                  style={{
+                    backgroundColor: crosshairColor,
+                    transform: `translateY(${hudSample.spreadPx}px)`,
+                  }}
                 />
                 <span
-                  className="absolute h-[2px] w-2.5 bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
-                  style={{ transform: `translateX(-${hudSample.spreadPx}px)` }}
+                  className="absolute h-[2px] w-2.5 shadow-[0_0_2px_rgba(0,0,0,0.95)]"
+                  style={{
+                    backgroundColor: crosshairColor,
+                    transform: `translateX(-${hudSample.spreadPx}px)`,
+                  }}
                 />
                 <span
-                  className="absolute h-[2px] w-2.5 bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
-                  style={{ transform: `translateX(${hudSample.spreadPx}px)` }}
+                  className="absolute h-[2px] w-2.5 shadow-[0_0_2px_rgba(0,0,0,0.95)]"
+                  style={{
+                    backgroundColor: crosshairColor,
+                    transform: `translateX(${hudSample.spreadPx}px)`,
+                  }}
                 />
               </>
             )}
@@ -419,7 +468,7 @@ export function GameHUD() {
 
       {/* Bottom-Left: Minimap + Segmented Armor/HP */}
       <div className="fixed bottom-4 left-4 flex flex-col gap-2.5">
-        <TacticalMinimap />
+        {showMinimap && <TacticalMinimap />}
         <div className="clip-chamfer-sm w-64 border border-white/15 bg-slate-950/85 p-3 backdrop-blur-md">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-slate-300">
@@ -517,7 +566,10 @@ export function GameHUD() {
 
       {/* Pause / Pointer-Lock Overlay */}
       {(pauseOpen || !pointerLocked) && (
-        <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div
+          onMouseDown={(e) => e.stopPropagation()}
+          className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+        >
           <div className="clip-chamfer hud-scanline w-full max-w-md border border-sky-400/30 bg-slate-950/95 p-6 shadow-2xl">
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-sky-400">
               <Crosshair className="h-3.5 w-3.5" />
@@ -532,23 +584,68 @@ export function GameHUD() {
 
             <div className="mt-5 space-y-4">
               <div>
-                <div className="flex justify-between font-mono text-xs font-bold text-slate-300">
-                  <span>SENSITIVITY</span>
-                  <span className="text-sky-300">
-                    {mouseSensitivity.toFixed(2)}x
-                  </span>
+                <div className="flex items-center justify-between font-mono text-xs font-bold text-slate-300">
+                  <span>MOUSE SENSITIVITY</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMouseSensitivity(
+                          Math.max(0.2, +(mouseSensitivity - 0.1).toFixed(2))
+                        )
+                      }
+                      className="h-6 w-6 rounded border border-white/15 bg-slate-900 text-xs font-black text-slate-200 hover:border-sky-400"
+                    >
+                      -
+                    </button>
+                    <span className="w-12 text-center text-sky-300">
+                      {mouseSensitivity.toFixed(2)}x
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMouseSensitivity(
+                          Math.min(3.0, +(mouseSensitivity + 0.1).toFixed(2))
+                        )
+                      }
+                      className="h-6 w-6 rounded border border-white/15 bg-slate-900 text-xs font-black text-slate-200 hover:border-sky-400"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
                 <input
                   type="range"
-                  min={0.3}
-                  max={2.5}
+                  min={0.2}
+                  max={3.0}
                   step={0.05}
                   value={mouseSensitivity}
+                  onInput={(e) =>
+                    setMouseSensitivity(
+                      parseFloat((e.target as HTMLInputElement).value)
+                    )
+                  }
                   onChange={(e) =>
                     setMouseSensitivity(parseFloat(e.target.value))
                   }
-                  className="mt-1.5 w-full accent-sky-400"
+                  className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-sky-400"
                 />
+                <div className="mt-1.5 flex justify-between text-[10px] font-mono text-slate-400">
+                  {[0.5, 1.0, 1.5, 2.0].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setMouseSensitivity(preset)}
+                      className={`px-1.5 py-0.5 rounded border ${
+                        Math.abs(mouseSensitivity - preset) < 0.03
+                          ? "border-sky-400 bg-sky-500/20 text-sky-300"
+                          : "border-white/10 hover:border-white/30"
+                      }`}
+                    >
+                      {preset.toFixed(1)}x
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <button
@@ -566,6 +663,15 @@ export function GameHUD() {
                     <VolumeX className="h-4 w-4" /> MUTED
                   </span>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="clip-chamfer-sm flex w-full items-center justify-center gap-2 border border-amber-400/40 bg-amber-500/15 py-2.5 text-xs font-black uppercase tracking-widest text-amber-300 hover:bg-amber-500/25"
+              >
+                <Settings className="h-4 w-4" />
+                Open Full Settings
               </button>
 
               <button

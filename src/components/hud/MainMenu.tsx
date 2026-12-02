@@ -6,6 +6,7 @@ import {
   Crosshair,
   Globe,
   Play,
+  Settings,
   Shield,
   Users,
   Wifi,
@@ -73,6 +74,7 @@ export function MainMenu() {
   const botTeamSize = useGameStore((s) => s.botTeamSize);
   const botDifficulty = useGameStore((s) => s.botDifficulty);
   const targetKills = useGameStore((s) => s.targetKills);
+  const mouseSensitivity = useGameStore((s) => s.mouseSensitivity);
   const wsConnected = useGameStore((s) => s.wsConnected);
   const wsError = useGameStore((s) => s.wsError);
   const roomState = useGameStore((s) => s.roomState);
@@ -81,6 +83,8 @@ export function MainMenu() {
   const setLocalTeam = useGameStore((s) => s.setLocalTeam);
   const setSelectedWeapon = useGameStore((s) => s.setSelectedWeapon);
   const setBotConfig = useGameStore((s) => s.setBotConfig);
+  const setMouseSensitivity = useGameStore((s) => s.setMouseSensitivity);
+  const setSettingsOpen = useGameStore((s) => s.setSettingsOpen);
   const startBotMatch = useGameStore((s) => s.startBotMatch);
 
   useEffect(() => {
@@ -137,6 +141,39 @@ export function MainMenu() {
               className="w-32 bg-transparent font-mono text-sm font-bold text-white outline-none focus:text-sky-300"
             />
           </div>
+
+          {/* Sensitivity Quick Tune */}
+          <div className="flex items-center gap-2 border border-white/15 bg-slate-900/80 px-3 py-1.5 clip-chamfer-sm">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              SENS
+            </span>
+            <input
+              type="range"
+              min={0.2}
+              max={3.0}
+              step={0.05}
+              value={mouseSensitivity}
+              onInput={(e) =>
+                setMouseSensitivity(
+                  parseFloat((e.target as HTMLInputElement).value)
+                )
+              }
+              onChange={(e) => setMouseSensitivity(parseFloat(e.target.value))}
+              className="w-20 h-1.5 cursor-pointer accent-amber-400"
+            />
+            <span className="font-mono text-xs font-bold text-amber-300 w-9 text-right">
+              {mouseSensitivity.toFixed(1)}x
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="clip-chamfer-sm flex items-center gap-1.5 border border-white/15 bg-slate-900/80 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-slate-200 hover:border-amber-400 hover:text-amber-300"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Settings
+          </button>
 
           {/* Squad Allegiance */}
           <div className="flex items-center gap-1 bg-slate-900/80 p-1 border border-white/15 clip-chamfer-sm">

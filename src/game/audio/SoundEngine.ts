@@ -10,7 +10,8 @@ class TacticalSoundEngine {
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
-    if (!useGameStore.getState().soundEnabled) return null;
+    const store = useGameStore.getState();
+    if (!store.soundEnabled || store.masterVolume <= 0.01) return null;
 
     if (!this.ctx) {
       const AudioCtx =
@@ -41,6 +42,7 @@ class TacticalSoundEngine {
     if (!ctx || !this.noiseBuffer) return;
 
     const now = ctx.currentTime;
+    const master = useGameStore.getState().masterVolume;
     const gain = ctx.createGain();
     gain.connect(ctx.destination);
 
@@ -49,7 +51,7 @@ class TacticalSoundEngine {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(920, now);
       osc.frequency.exponentialRampToValueAtTime(110, now + 0.24);
-      gain.gain.setValueAtTime(0.26 * volumeScale, now);
+      gain.gain.setValueAtTime(0.26 * volumeScale * master, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
       osc.connect(gain);
       osc.start(now);
@@ -71,7 +73,7 @@ class TacticalSoundEngine {
     );
     filter.Q.setValueAtTime(weaponId === "shotgun" ? 0.7 : 1.1, now);
 
-    const amp = (weaponId === "shotgun" ? 0.34 : 0.2) * volumeScale;
+    const amp = (weaponId === "shotgun" ? 0.34 : 0.2) * volumeScale * master;
     gain.gain.setValueAtTime(amp, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
@@ -86,7 +88,7 @@ class TacticalSoundEngine {
     punch.type = "triangle";
     punch.frequency.setValueAtTime(weaponId === "shotgun" ? 130 : 185, now);
     punch.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-    punchGain.gain.setValueAtTime(0.22 * volumeScale, now);
+    punchGain.gain.setValueAtTime(0.22 * volumeScale * master, now);
     punchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
     punch.connect(punchGain);
     punchGain.connect(ctx.destination);
@@ -197,7 +199,7 @@ class TacticalSoundEngine {
     sub.type = "sine";
     sub.frequency.setValueAtTime(115, now);
     sub.frequency.exponentialRampToValueAtTime(28, now + 0.55);
-    subGain.gain.setValueAtTime(0.5 * volumeScale, now);
+    subGain.gain.setValueAtTime(0.5 * volumeScale * useGameStore.getState().masterVolume, now);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
     sub.connect(subGain);
     subGain.connect(ctx.destination);
@@ -213,7 +215,7 @@ class TacticalSoundEngine {
     filter.frequency.exponentialRampToValueAtTime(140, now + 0.52);
 
     const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.45 * volumeScale, now);
+    nGain.gain.setValueAtTime(0.45 * volumeScale * useGameStore.getState().masterVolume, now);
     nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
 
     noise.connect(filter);

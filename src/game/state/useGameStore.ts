@@ -105,8 +105,21 @@ interface GameStoreState {
   botDifficulty: BotDifficulty;
   targetKills: number;
   matchDurationSec: number;
+  // Settings & preferences
   mouseSensitivity: number;
+  adsSensitivityMultiplier: number;
+  invertY: boolean;
+  fov: number;
+  renderScale: number;
+  shadowsEnabled: boolean;
   soundEnabled: boolean;
+  masterVolume: number;
+  crosshairColor: string;
+  crosshairDynamic: boolean;
+  showMinimap: boolean;
+  showKillFeed: boolean;
+  showFps: boolean;
+  settingsOpen: boolean;
 
   // Live match HUD
   scores: { alpha: number; omega: number };
@@ -152,7 +165,21 @@ interface GameStoreState {
     targetKills?: number;
   }) => void;
   setMouseSensitivity: (val: number) => void;
+  setAdsSensitivityMultiplier: (val: number) => void;
+  setInvertY: (val: boolean) => void;
+  setFov: (val: number) => void;
+  setRenderScale: (val: number) => void;
+  setShadowsEnabled: (val: boolean) => void;
   setSoundEnabled: (val: boolean) => void;
+  setMasterVolume: (val: number) => void;
+  setCrosshairColor: (val: string) => void;
+  setCrosshairDynamic: (val: boolean) => void;
+  setShowMinimap: (val: boolean) => void;
+  setShowKillFeed: (val: boolean) => void;
+  setShowFps: (val: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
+  resetSettings: () => void;
+  hydrateSettings: () => void;
   setPointerLocked: (locked: boolean) => void;
   setPauseOpen: (open: boolean) => void;
   setTabScoreboardOpen: (open: boolean) => void;
@@ -200,6 +227,48 @@ const initialReserve = (): Record<WeaponId, number> => ({
   railgun: 24,
 });
 
+const SETTINGS_STORAGE_KEY = "nexttdm-settings-v1";
+
+const DEFAULT_SETTINGS = {
+  mouseSensitivity: 1.0,
+  adsSensitivityMultiplier: 0.65,
+  invertY: false,
+  fov: 75,
+  renderScale: 1.5,
+  shadowsEnabled: true,
+  soundEnabled: true,
+  masterVolume: 0.85,
+  crosshairColor: "#ffffff",
+  crosshairDynamic: true,
+  showMinimap: true,
+  showKillFeed: true,
+  showFps: true,
+};
+
+function persistSettings(state: GameStoreState) {
+  if (typeof window === "undefined") return;
+  try {
+    const payload = {
+      mouseSensitivity: state.mouseSensitivity,
+      adsSensitivityMultiplier: state.adsSensitivityMultiplier,
+      invertY: state.invertY,
+      fov: state.fov,
+      renderScale: state.renderScale,
+      shadowsEnabled: state.shadowsEnabled,
+      soundEnabled: state.soundEnabled,
+      masterVolume: state.masterVolume,
+      crosshairColor: state.crosshairColor,
+      crosshairDynamic: state.crosshairDynamic,
+      showMinimap: state.showMinimap,
+      showKillFeed: state.showKillFeed,
+      showFps: state.showFps,
+    };
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export const useGameStore = create<GameStoreState>((set, get) => ({
   phase: "lobby",
   mode: "bots",
@@ -211,8 +280,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   botDifficulty: "tactical",
   targetKills: 30,
   matchDurationSec: 300,
-  mouseSensitivity: 1.0,
-  soundEnabled: true,
+  ...DEFAULT_SETTINGS,
+  settingsOpen: false,
 
   scores: { alpha: 0, omega: 0 },
   timeRemaining: 300,
@@ -251,8 +320,153 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       botDifficulty: cfg.botDifficulty ?? s.botDifficulty,
       targetKills: cfg.targetKills ?? s.targetKills,
     })),
-  setMouseSensitivity: (mouseSensitivity) => set({ mouseSensitivity }),
-  setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+  setMouseSensitivity: (mouseSensitivity) =>
+    set((s) => {
+      const next = { ...s, mouseSensitivity };
+      persistSettings(next);
+      return { mouseSensitivity };
+    }),
+  setAdsSensitivityMultiplier: (adsSensitivityMultiplier) =>
+    set((s) => {
+      const next = { ...s, adsSensitivityMultiplier };
+      persistSettings(next);
+      return { adsSensitivityMultiplier };
+    }),
+  setInvertY: (invertY) =>
+    set((s) => {
+      const next = { ...s, invertY };
+      persistSettings(next);
+      return { invertY };
+    }),
+  setFov: (fov) =>
+    set((s) => {
+      const next = { ...s, fov };
+      persistSettings(next);
+      return { fov };
+    }),
+  setRenderScale: (renderScale) =>
+    set((s) => {
+      const next = { ...s, renderScale };
+      persistSettings(next);
+      return { renderScale };
+    }),
+  setShadowsEnabled: (shadowsEnabled) =>
+    set((s) => {
+      const next = { ...s, shadowsEnabled };
+      persistSettings(next);
+      return { shadowsEnabled };
+    }),
+  setSoundEnabled: (soundEnabled) =>
+    set((s) => {
+      const next = { ...s, soundEnabled };
+      persistSettings(next);
+      return { soundEnabled };
+    }),
+  setMasterVolume: (masterVolume) =>
+    set((s) => {
+      const next = { ...s, masterVolume };
+      persistSettings(next);
+      return { masterVolume };
+    }),
+  setCrosshairColor: (crosshairColor) =>
+    set((s) => {
+      const next = { ...s, crosshairColor };
+      persistSettings(next);
+      return { crosshairColor };
+    }),
+  setCrosshairDynamic: (crosshairDynamic) =>
+    set((s) => {
+      const next = { ...s, crosshairDynamic };
+      persistSettings(next);
+      return { crosshairDynamic };
+    }),
+  setShowMinimap: (showMinimap) =>
+    set((s) => {
+      const next = { ...s, showMinimap };
+      persistSettings(next);
+      return { showMinimap };
+    }),
+  setShowKillFeed: (showKillFeed) =>
+    set((s) => {
+      const next = { ...s, showKillFeed };
+      persistSettings(next);
+      return { showKillFeed };
+    }),
+  setShowFps: (showFps) =>
+    set((s) => {
+      const next = { ...s, showFps };
+      persistSettings(next);
+      return { showFps };
+    }),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  resetSettings: () =>
+    set((s) => {
+      const next = { ...s, ...DEFAULT_SETTINGS };
+      persistSettings(next);
+      return { ...DEFAULT_SETTINGS };
+    }),
+  hydrateSettings: () => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<typeof DEFAULT_SETTINGS>;
+      set({
+        mouseSensitivity:
+          typeof parsed.mouseSensitivity === "number"
+            ? parsed.mouseSensitivity
+            : DEFAULT_SETTINGS.mouseSensitivity,
+        adsSensitivityMultiplier:
+          typeof parsed.adsSensitivityMultiplier === "number"
+            ? parsed.adsSensitivityMultiplier
+            : DEFAULT_SETTINGS.adsSensitivityMultiplier,
+        invertY:
+          typeof parsed.invertY === "boolean"
+            ? parsed.invertY
+            : DEFAULT_SETTINGS.invertY,
+        fov:
+          typeof parsed.fov === "number" ? parsed.fov : DEFAULT_SETTINGS.fov,
+        renderScale:
+          typeof parsed.renderScale === "number"
+            ? parsed.renderScale
+            : DEFAULT_SETTINGS.renderScale,
+        shadowsEnabled:
+          typeof parsed.shadowsEnabled === "boolean"
+            ? parsed.shadowsEnabled
+            : DEFAULT_SETTINGS.shadowsEnabled,
+        soundEnabled:
+          typeof parsed.soundEnabled === "boolean"
+            ? parsed.soundEnabled
+            : DEFAULT_SETTINGS.soundEnabled,
+        masterVolume:
+          typeof parsed.masterVolume === "number"
+            ? parsed.masterVolume
+            : DEFAULT_SETTINGS.masterVolume,
+        crosshairColor:
+          typeof parsed.crosshairColor === "string"
+            ? parsed.crosshairColor
+            : DEFAULT_SETTINGS.crosshairColor,
+        crosshairDynamic:
+          typeof parsed.crosshairDynamic === "boolean"
+            ? parsed.crosshairDynamic
+            : DEFAULT_SETTINGS.crosshairDynamic,
+        showMinimap:
+          typeof parsed.showMinimap === "boolean"
+            ? parsed.showMinimap
+            : DEFAULT_SETTINGS.showMinimap,
+        showKillFeed:
+          typeof parsed.showKillFeed === "boolean"
+            ? parsed.showKillFeed
+            : DEFAULT_SETTINGS.showKillFeed,
+        showFps:
+          typeof parsed.showFps === "boolean"
+            ? parsed.showFps
+            : DEFAULT_SETTINGS.showFps,
+      });
+    } catch {
+      // ignore invalid saved settings
+    }
+  },
   setPointerLocked: (pointerLocked) => set({ pointerLocked }),
   setPauseOpen: (pauseOpen) => set({ pauseOpen }),
   setTabScoreboardOpen: (tabScoreboardOpen) => set({ tabScoreboardOpen }),

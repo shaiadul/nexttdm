@@ -223,11 +223,13 @@ export function LocalPlayerController({
       if (store.phase !== "playing" || !store.localAlive || store.pauseOpen)
         return;
 
-      const sens = 0.0021 * store.mouseSensitivity;
+      const adsMul = worldRuntime.localAds ? store.adsSensitivityMultiplier : 1;
+      const sens = 0.0021 * store.mouseSensitivity * adsMul;
+      const ySign = store.invertY ? -1 : 1;
       yawRef.current -= e.movementX * sens;
       pitchRef.current = Math.max(
         -1.42,
-        Math.min(1.42, pitchRef.current - e.movementY * sens)
+        Math.min(1.42, pitchRef.current - e.movementY * sens * ySign)
       );
     };
 
@@ -438,7 +440,12 @@ export function LocalPlayerController({
 
     // Smooth ADS FOV zoom
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = isAds ? 54 : sprinting ? 80 : 75;
+      const baseFov = store.fov;
+      const targetFov = isAds
+        ? Math.max(42, baseFov * 0.72)
+        : sprinting
+          ? Math.min(115, baseFov + 5)
+          : baseFov;
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, delta * 12);
         camera.updateProjectionMatrix();

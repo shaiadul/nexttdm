@@ -32,12 +32,14 @@ function LobbyCameraRig() {
 
 export function GameCanvas() {
   const phase = useGameStore((s) => s.phase);
+  const renderScale = useGameStore((s) => s.renderScale);
+  const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
 
   return (
     <div className="fixed inset-0 bg-[#b6d2eb]">
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        shadows={shadowsEnabled}
+        dpr={renderScale}
         camera={{ fov: 68, near: 0.03, far: 260, position: [24, 15, 28] }}
         gl={{
           antialias: true,
