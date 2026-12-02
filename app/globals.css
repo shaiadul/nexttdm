@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050914;
+  --foreground: #f1f5f9;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background: #050914;
+  color: #f1f5f9;
+  overflow: hidden;
+  user-select: none;
+}
+
+.clip-chamfer {
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+}
+
+.clip-chamfer-sm {
+  clip-path: polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px
+  );
+}
+
+.clip-wing-left {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 10px 100%);
+}
+
+.clip-wing-right {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 16px 100%);
+}
+
+.hud-scanline {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
