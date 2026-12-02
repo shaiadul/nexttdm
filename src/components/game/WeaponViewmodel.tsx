@@ -1,13 +1,214 @@
 "use client";
 
 import { useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { WEAPONS } from "@/game/config/weapons";
 import { useGameStore, worldRuntime } from "@/game/state/useGameStore";
+import type { WeaponId } from "@/game/types";
+
+function RealisticGunGeometry({ weaponId }: { weaponId: WeaponId }) {
+  const gunMetal = "#1f242b";
+  const darkSteel = "#111418";
+  const polymerFde = "#6b5d47";
+  const oliveStock = "#4b5340";
+
+  const isSniper = weaponId === "railgun";
+  const isShotgun = weaponId === "shotgun";
+  const isSmg = weaponId === "smg";
+
+  const barrelLen = isSniper ? 0.56 : isShotgun ? 0.44 : isSmg ? 0.22 : 0.36;
+  const receiverLen = isSniper ? 0.34 : isShotgun ? 0.3 : isSmg ? 0.24 : 0.28;
+
+  return (
+    <group>
+      {/* Tactical Gloved Hands */}
+      <group position={[0.01, -0.065, 0.14]} rotation={[0.28, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[0.056, 0.085, 0.07]} />
+          <meshStandardMaterial color="#27272a" roughness={0.85} />
+        </mesh>
+      </group>
+      <group position={[-0.025, -0.05, -0.14]} rotation={[0.15, 0.2, 0.2]}>
+        <mesh>
+          <boxGeometry args={[0.065, 0.058, 0.11]} />
+          <meshStandardMaterial color="#27272a" roughness={0.85} />
+        </mesh>
+        {/* Forearm Sleeve */}
+        <mesh position={[-0.05, -0.05, 0.16]} rotation={[-0.25, -0.35, 0]}>
+          <boxGeometry args={[0.072, 0.072, 0.28]} />
+          <meshStandardMaterial color="#374151" roughness={0.9} />
+        </mesh>
+      </group>
+
+      {/* Upper & Lower Receiver */}
+      <mesh position={[0, 0.01, 0]}>
+        <boxGeometry args={[0.054, 0.068, receiverLen]} />
+        <meshStandardMaterial
+          color={isSniper ? oliveStock : gunMetal}
+          metalness={0.78}
+          roughness={0.35}
+        />
+      </mesh>
+      <mesh position={[0, -0.022, 0.02]}>
+        <boxGeometry args={[0.048, 0.036, receiverLen * 0.85]} />
+        <meshStandardMaterial color={darkSteel} metalness={0.7} roughness={0.45} />
+      </mesh>
+
+      {/* Pistol Grip */}
+      <mesh position={[0, -0.068, 0.1]} rotation={[0.32, 0, 0]}>
+        <boxGeometry args={[0.038, 0.095, 0.048]} />
+        <meshStandardMaterial
+          color={isShotgun ? "#3d2c1e" : polymerFde}
+          roughness={0.75}
+        />
+      </mesh>
+
+      {/* Buttstock */}
+      <mesh position={[0, -0.005, receiverLen * 0.5 + 0.12]}>
+        <boxGeometry args={[0.044, 0.078, 0.22]} />
+        <meshStandardMaterial
+          color={isShotgun ? "#4a3322" : isSniper ? oliveStock : polymerFde}
+          roughness={0.72}
+        />
+      </mesh>
+
+      {/* Magazine / Underbarrel Tube */}
+      {isShotgun ? (
+        <mesh
+          position={[0, -0.025, -receiverLen * 0.5 - barrelLen * 0.42]}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <cylinderGeometry args={[0.014, 0.014, barrelLen * 0.85, 12]} />
+          <meshStandardMaterial color={darkSteel} metalness={0.82} roughness={0.32} />
+        </mesh>
+      ) : (
+        <mesh
+          position={[0, -0.085, -0.035]}
+          rotation={[isSmg ? 0.18 : -0.14, 0, 0]}
+        >
+          <boxGeometry
+            args={[
+              0.032,
+              isSniper ? 0.075 : 0.125,
+              isSmg ? 0.036 : 0.056,
+            ]}
+          />
+          <meshStandardMaterial color="#272b30" metalness={0.65} roughness={0.45} />
+        </mesh>
+      )}
+
+      {/* Handguard / Pump Forend */}
+      <mesh position={[0, 0.006, -receiverLen * 0.5 - barrelLen * 0.28]}>
+        <boxGeometry
+          args={[
+            0.05,
+            0.054,
+            isShotgun ? 0.18 : barrelLen * 0.62,
+          ]}
+        />
+        <meshStandardMaterial
+          color={isShotgun ? "#4a3322" : isSniper ? oliveStock : gunMetal}
+          metalness={isShotgun ? 0.1 : 0.65}
+          roughness={isShotgun ? 0.78 : 0.42}
+        />
+      </mesh>
+
+      {/* Vertical Foregrip on Carbine */}
+      {weaponId === "carbine" && (
+        <mesh position={[0, -0.052, -0.22]}>
+          <cylinderGeometry args={[0.014, 0.016, 0.075, 10]} />
+          <meshStandardMaterial color={polymerFde} roughness={0.8} />
+        </mesh>
+      )}
+
+      {/* Top Picatinny Rail */}
+      <mesh position={[0, 0.048, -0.04]}>
+        <boxGeometry args={[0.024, 0.01, receiverLen + 0.1]} />
+        <meshStandardMaterial color={darkSteel} metalness={0.8} roughness={0.35} />
+      </mesh>
+
+      {/* Steel Barrel */}
+      <mesh
+        position={[0, 0.016, -receiverLen * 0.5 - barrelLen * 0.5]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <cylinderGeometry args={[0.012, 0.014, barrelLen, 14]} />
+        <meshStandardMaterial color="#181b20" metalness={0.88} roughness={0.28} />
+      </mesh>
+
+      {/* Suppressor (SMG) or Muzzle Brake (Carbine / Sniper) */}
+      <mesh
+        position={[
+          0,
+          0.016,
+          -receiverLen * 0.5 - barrelLen - (isSmg ? 0.04 : 0.01),
+        ]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <cylinderGeometry
+          args={[
+            isSmg ? 0.021 : 0.016,
+            isSmg ? 0.021 : 0.015,
+            isSmg ? 0.14 : 0.055,
+            12,
+          ]}
+        />
+        <meshStandardMaterial color="#0f1114" metalness={0.9} roughness={0.3} />
+      </mesh>
+
+      {/* Optics: Telescopic Scope (DMR) or Holographic Red-Dot Sight */}
+      {isSniper ? (
+        <group position={[0, 0.078, -0.02]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.021, 0.018, 0.26, 14]} />
+            <meshStandardMaterial color="#15181c" metalness={0.85} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0, -0.13]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.025, 0.021, 0.05, 14]} />
+            <meshStandardMaterial color="#15181c" metalness={0.85} roughness={0.28} />
+          </mesh>
+          {/* Tinted Scope Lens */}
+          <mesh position={[0, 0, 0.131]}>
+            <circleGeometry args={[0.016, 16]} />
+            <meshStandardMaterial color="#0c4a6e" metalness={0.9} roughness={0.1} />
+          </mesh>
+        </group>
+      ) : (
+        <group position={[0, 0.068, 0.01]}>
+          {/* EOTech / Reflex Optic Hood */}
+          <mesh position={[-0.019, 0, 0]}>
+            <boxGeometry args={[0.006, 0.036, 0.058]} />
+            <meshStandardMaterial color={darkSteel} metalness={0.8} roughness={0.35} />
+          </mesh>
+          <mesh position={[0.019, 0, 0]}>
+            <boxGeometry args={[0.006, 0.036, 0.058]} />
+            <meshStandardMaterial color={darkSteel} metalness={0.8} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.018, 0]}>
+            <boxGeometry args={[0.044, 0.006, 0.058]} />
+            <meshStandardMaterial color={darkSteel} metalness={0.8} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.001, 0]}>
+            <planeGeometry args={[0.032, 0.026]} />
+            <meshBasicMaterial
+              color="#93c5fd"
+              transparent
+              opacity={0.12}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh position={[0, 0.001, -0.004]}>
+            <sphereGeometry args={[0.0022, 6, 6]} />
+            <meshBasicMaterial color="#ef4444" />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
 
 /**
- * First-person multi-part sci-fi weapon viewmodel with smooth ADS, walk bob, recoil, and reload.
+ * First-person realistic firearm viewmodel with ADS, walk bob, recoil kick, and gunfire muzzle flash.
  */
 export function WeaponViewmodel({
   recoilKickRef,
@@ -16,7 +217,6 @@ export function WeaponViewmodel({
   recoilKickRef: React.MutableRefObject<number>;
   moveSpeedRef: React.MutableRefObject<number>;
 }) {
-  const { camera } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const rigRef = useRef<THREE.Group>(null);
   const muzzleRef = useRef<THREE.Group>(null);
@@ -26,9 +226,9 @@ export function WeaponViewmodel({
   const isReloading = useGameStore((s) => s.isReloading);
   const reloadProgress = useGameStore((s) => s.reloadProgress);
   const localAlive = useGameStore((s) => s.localAlive);
-  const weapon = WEAPONS[selectedWeapon];
 
-  useFrame(({ clock }, rawDelta) => {
+  useFrame((state, rawDelta) => {
+    const camera = state.camera;
     if (!rootRef.current || !rigRef.current) return;
     rootRef.current.visible = localAlive;
     if (!localAlive) return;
@@ -43,143 +243,60 @@ export function WeaponViewmodel({
     const ads = adsBlendRef.current;
 
     const speed = moveSpeedRef.current;
-    const t = clock.elapsedTime;
-    const bobScale = (1 - ads * 0.78) * Math.min(1, speed / 7);
-    const bobX = Math.cos(t * 9.5) * 0.008 * bobScale;
-    const bobY = Math.abs(Math.sin(t * 9.5)) * 0.01 * bobScale;
+    const t = state.clock.elapsedTime;
+    const bobScale = (1 - ads * 0.8) * Math.min(1, speed / 7);
+    const bobX = Math.cos(t * 9.5) * 0.007 * bobScale;
+    const bobY = Math.abs(Math.sin(t * 9.5)) * 0.009 * bobScale;
 
     const kick = recoilKickRef.current;
     const reloadDip = isReloading ? Math.sin(reloadProgress * Math.PI) * 0.18 : 0;
     const reloadTilt = isReloading ? Math.sin(reloadProgress * Math.PI) * 0.65 : 0;
 
-    // Interpolate from hipfire (0.24, -0.21, -0.46) to centered ADS optic (0, -0.155, -0.36)
-    const x = THREE.MathUtils.lerp(0.24, 0, ads) + bobX;
-    const y = THREE.MathUtils.lerp(-0.21, -0.152, ads) - bobY - reloadDip;
-    const z = THREE.MathUtils.lerp(-0.46, -0.34, ads) + kick * 0.34;
+    const x = THREE.MathUtils.lerp(0.22, 0, ads) + bobX;
+    const y = THREE.MathUtils.lerp(-0.2, -0.148, ads) - bobY - reloadDip;
+    const z = THREE.MathUtils.lerp(-0.44, -0.32, ads) + kick * 0.34;
 
     rigRef.current.position.set(x, y, z);
     rigRef.current.rotation.set(
-      kick * 0.55 - reloadTilt,
-      THREE.MathUtils.lerp(-0.035, 0, ads),
-      reloadTilt * 0.4
+      kick * 0.5 - reloadTilt,
+      THREE.MathUtils.lerp(-0.03, 0, ads),
+      reloadTilt * 0.38
     );
 
     if (muzzleRef.current) {
       muzzleRef.current.visible = kick > 0.035;
-      muzzleRef.current.rotation.z = t * 25;
-      muzzleRef.current.scale.setScalar(0.85 + kick * 6.5);
+      muzzleRef.current.rotation.z = t * 32;
+      muzzleRef.current.scale.setScalar(0.8 + kick * 7);
     }
   });
 
-  const bodyLen =
+  const muzzleZ =
     selectedWeapon === "railgun"
-      ? 0.64
+      ? -0.78
       : selectedWeapon === "shotgun"
-        ? 0.54
+        ? -0.64
         : selectedWeapon === "smg"
-          ? 0.36
-          : 0.48;
+          ? -0.46
+          : -0.56;
 
   return (
     <group ref={rootRef}>
       <group ref={rigRef}>
-        {/* Main Upper Receiver */}
-        <mesh position={[0, 0.01, 0]}>
-          <boxGeometry args={[0.068, 0.078, bodyLen]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.82} roughness={0.28} />
-        </mesh>
+        <RealisticGunGeometry weaponId={selectedWeapon} />
 
-        {/* Lower Grip & Angled Foregrip */}
-        <mesh position={[0, -0.055, 0.12]} rotation={[0.25, 0, 0]}>
-          <boxGeometry args={[0.044, 0.095, 0.055]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.6} />
-        </mesh>
-        <mesh position={[0, -0.042, -0.04]}>
-          <boxGeometry args={[0.042, 0.055, 0.11]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.35} />
-        </mesh>
-
-        {/* Handguard & Side Rails */}
-        <mesh position={[0, 0.014, -bodyLen * 0.42]}>
-          <boxGeometry args={[0.054, 0.056, bodyLen * 0.52]} />
-          <meshStandardMaterial color="#334155" metalness={0.85} roughness={0.25} />
-        </mesh>
-
-        {/* Heavy Barrel & Muzzle Brake */}
-        <mesh
-          position={[0, 0.014, -bodyLen * 0.72]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <cylinderGeometry args={[0.016, 0.02, bodyLen * 0.35, 10]} />
-          <meshStandardMaterial color="#090d16" metalness={0.92} roughness={0.2} />
-        </mesh>
-
-        {/* Glowing Energy Coils / Accent Strip */}
-        <mesh position={[0, 0.051, -0.06]}>
-          <boxGeometry args={[0.024, 0.01, bodyLen * 0.65]} />
-          <meshStandardMaterial
-            color={weapon.tracerColor}
-            emissive={weapon.tracerColor}
-            emissiveIntensity={2.6}
-          />
-        </mesh>
-        <mesh position={[0.036, 0.014, -0.08]}>
-          <boxGeometry args={[0.006, 0.018, bodyLen * 0.45]} />
-          <meshStandardMaterial
-            color={weapon.tracerColor}
-            emissive={weapon.tracerColor}
-            emissiveIntensity={2.0}
-          />
-        </mesh>
-
-        {/* Holographic Sight Housing + Glowing Reticle Dot */}
-        <group position={[0, 0.072, 0.04]}>
-          <mesh position={[-0.02, 0, 0]}>
-            <boxGeometry args={[0.008, 0.038, 0.055]} />
-            <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.3} />
-          </mesh>
-          <mesh position={[0.02, 0, 0]}>
-            <boxGeometry args={[0.008, 0.038, 0.055]} />
-            <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0.019, 0]}>
-            <boxGeometry args={[0.048, 0.007, 0.055]} />
-            <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.3} />
-          </mesh>
-          {/* Sight Glass */}
-          <mesh position={[0, 0.002, 0]}>
-            <planeGeometry args={[0.032, 0.026]} />
-            <meshBasicMaterial
-              color={weapon.tracerColor}
-              transparent
-              opacity={0.14}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          {/* Glowing Holo Dot */}
-          <mesh position={[0, 0.002, -0.005]}>
-            <sphereGeometry args={[0.0028, 6, 6]} />
-            <meshBasicMaterial color={weapon.tracerColor} />
-          </mesh>
-        </group>
-
-        {/* Star Muzzle Flash */}
-        <group
-          ref={muzzleRef}
-          position={[0, 0.014, -bodyLen * 0.92]}
-          visible={false}
-        >
+        {/* Realistic Gunpowder Muzzle Flash */}
+        <group ref={muzzleRef} position={[0, 0.016, muzzleZ]} visible={false}>
           <mesh>
-            <octahedronGeometry args={[0.045, 0]} />
-            <meshBasicMaterial color={weapon.tracerColor} />
+            <octahedronGeometry args={[0.042, 0]} />
+            <meshBasicMaterial color="#ffd27d" />
           </mesh>
           <mesh rotation={[0, 0, Math.PI / 4]}>
-            <boxGeometry args={[0.14, 0.022, 0.022]} />
-            <meshBasicMaterial color="#ffffff" />
+            <boxGeometry args={[0.16, 0.025, 0.025]} />
+            <meshBasicMaterial color="#fff3cf" />
           </mesh>
           <mesh rotation={[0, 0, -Math.PI / 4]}>
-            <boxGeometry args={[0.14, 0.022, 0.022]} />
-            <meshBasicMaterial color="#ffffff" />
+            <boxGeometry args={[0.16, 0.025, 0.025]} />
+            <meshBasicMaterial color="#ff9d2e" />
           </mesh>
         </group>
       </group>

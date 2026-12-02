@@ -107,8 +107,8 @@ export function TacticalMinimap() {
 
   return (
     <div className="clip-chamfer-sm relative w-fit border border-sky-400/25 bg-slate-950/85 p-1.5 backdrop-blur-md shadow-[0_0_24px_rgba(0,0,0,0.65)]">
-      <div className="mb-1 flex items-center justify-between px-1 text-[9px] font-mono font-bold uppercase tracking-widest text-sky-400/80">
-        <span>RADAR // NX-07</span>
+      <div className="mb-1 flex items-center justify-between px-1 text-[9px] font-mono font-bold uppercase tracking-widest text-amber-300/90">
+        <span>TAC-MAP // C-07</span>
         <span>N</span>
       </div>
       <canvas

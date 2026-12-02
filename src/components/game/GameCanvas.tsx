@@ -34,16 +34,16 @@ export function GameCanvas() {
   const phase = useGameStore((s) => s.phase);
 
   return (
-    <div className="fixed inset-0 bg-[#050914]">
+    <div className="fixed inset-0 bg-[#b6d2eb]">
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ fov: 68, near: 0.08, far: 220, position: [24, 15, 28] }}
+        camera={{ fov: 68, near: 0.08, far: 260, position: [24, 15, 28] }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.15,
+          toneMappingExposure: 1.05,
         }}
       >
         <Suspense fallback={null}>

@@ -98,7 +98,7 @@ export function MainMenu() {
         className="fixed inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(circle at 65% 42%, rgba(5,9,20,0.08) 0%, rgba(5,9,20,0.68) 65%, rgba(5,9,20,0.92) 100%)",
+            "radial-gradient(circle at 65% 42%, rgba(15,23,42,0.06) 0%, rgba(12,17,28,0.52) 65%, rgba(9,13,22,0.82) 100%)",
         }}
       />
 
@@ -111,14 +111,14 @@ export function MainMenu() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-black italic tracking-tight text-white">
-                NEXUS<span className="text-sky-400">TDM</span>
+                IRON<span className="text-amber-400">SECTOR</span>
               </h1>
-              <span className="clip-chamfer-sm bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-sky-300">
-                SECTOR 07
+              <span className="clip-chamfer-sm bg-amber-500/15 border border-amber-400/35 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                COMPOUND 07 • DAY
               </span>
             </div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-              Three.js • R3F • Rapier Physics • Yuka Tactical AI
+              Team Deathmatch • Three.js • Rapier Physics • Yuka AI
             </p>
           </div>
         </div>
@@ -212,7 +212,7 @@ export function MainMenu() {
                     Skirmish Parameters
                   </span>
                   <span className="font-mono text-[11px] text-slate-400">
-                    MAP: NEXUS-07
+                    MAP: COMPOUND 07 (DAY)
                   </span>
                 </div>
 
@@ -291,10 +291,10 @@ export function MainMenu() {
                 <button
                   type="button"
                   onClick={startBotMatch}
-                  className="clip-chamfer group flex w-full items-center justify-center gap-2.5 bg-gradient-to-r from-sky-500 via-cyan-400 to-sky-400 py-3.5 text-sm font-black uppercase tracking-[0.16em] text-slate-950 shadow-[0_0_28px_rgba(56,189,248,0.4)] transition hover:brightness-110 active:scale-[0.99]"
+                  className="clip-chamfer group flex w-full items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 py-3.5 text-sm font-black uppercase tracking-[0.16em] text-slate-950 shadow-[0_0_24px_rgba(245,158,11,0.35)] transition hover:brightness-110 active:scale-[0.99]"
                 >
                   <Play className="h-4 w-4 fill-current transition-transform group-hover:translate-x-0.5" />
-                  Deploy To Arena
+                  Deploy To Compound
                 </button>
               </div>
             ) : (

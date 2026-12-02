@@ -333,28 +333,25 @@ export function GameHUD() {
             {!hudSample.ads && (
               <>
                 <span
-                  className="absolute h-2.5 w-[2px] bg-white/90 shadow"
+                  className="absolute h-2.5 w-[2px] bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
                   style={{ transform: `translateY(-${hudSample.spreadPx}px)` }}
                 />
                 <span
-                  className="absolute h-2.5 w-[2px] bg-white/90 shadow"
+                  className="absolute h-2.5 w-[2px] bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
                   style={{ transform: `translateY(${hudSample.spreadPx}px)` }}
                 />
                 <span
-                  className="absolute h-[2px] w-2.5 bg-white/90 shadow"
+                  className="absolute h-[2px] w-2.5 bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
                   style={{ transform: `translateX(-${hudSample.spreadPx}px)` }}
                 />
                 <span
-                  className="absolute h-[2px] w-2.5 bg-white/90 shadow"
+                  className="absolute h-[2px] w-2.5 bg-white shadow-[0_0_2px_rgba(0,0,0,0.95)]"
                   style={{ transform: `translateX(${hudSample.spreadPx}px)` }}
                 />
               </>
             )}
 
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: weapon.tracerColor }}
-            />
+            <span className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-[0_0_3px_rgba(0,0,0,0.9)]" />
 
             {isReloading && (
               <svg className="absolute h-10 w-10 -rotate-90" viewBox="0 0 36 36">
@@ -511,7 +508,7 @@ export function GameHUD() {
               Tactical Standby
             </div>
             <h3 className="mt-1 text-2xl font-black italic uppercase">
-              NEXUS-07 TDM
+              COMPOUND 07 TDM
             </h3>
             <p className="mt-1 text-xs text-slate-400">
               Deploy cursor lock to engage combat controls. Hold RMB for ADS.
