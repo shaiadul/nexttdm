@@ -2,12 +2,15 @@ import { create } from "zustand";
 import { WEAPONS } from "../config/weapons";
 import type {
   BotDifficulty,
+  DamageWeaponId,
+  ExplosionEvent,
   GameMode,
   ImpactEvent,
   KillFeedItem,
   LiveEntityState,
   MatchPhase,
   NetworkRoomState,
+  PendingGrenadeThrow,
   ScoreboardEntry,
   TeamId,
   TracerEvent,
@@ -23,12 +26,16 @@ export const worldRuntime = {
   entities: new Map<string, LiveEntityState>(),
   tracers: [] as TracerEvent[],
   impacts: [] as ImpactEvent[],
+  explosions: [] as ExplosionEvent[],
+  grenadeThrowQueue: [] as PendingGrenadeThrow[],
   pickupCooldowns: new Map<string, number>(),
   localPosition: [0, 1.5, -31] as Vec3Tuple,
   localYaw: Math.PI,
   localPitch: 0,
   localSpread: 0,
   localAds: false,
+  explosionShakeIntensity: 0,
+  explosionShakeAt: 0,
   pendingRespawnRequest: false,
   pendingBotDamage: [] as Array<{
     targetId: string;
@@ -40,6 +47,23 @@ export const worldRuntime = {
     weaponId: WeaponId;
   }>,
 };
+
+export function pushExplosion(position: Vec3Tuple, radius = 8.5) {
+  worldRuntime.explosions.push({
+    id: Math.random().toString(36).slice(2, 10),
+    position,
+    radius,
+    seed: Math.random() * 1000,
+    createdAt: performance.now(),
+  });
+  if (worldRuntime.explosions.length > 12) {
+    worldRuntime.explosions.shift();
+  }
+}
+
+export function queueGrenadeThrow(item: PendingGrenadeThrow) {
+  worldRuntime.grenadeThrowQueue.push(item);
+}
 
 export function pushTracer(tracer: Omit<TracerEvent, "id" | "createdAt">) {
   worldRuntime.tracers.push({
@@ -93,13 +117,14 @@ interface GameStoreState {
   respawnCountdown: number;
   ammo: Record<WeaponId, number>;
   reserveAmmo: Record<WeaponId, number>;
+  grenades: number;
   isReloading: boolean;
   reloadProgress: number;
   hitmarker: HitmarkerState | null;
   killBanner: {
     victimName: string;
     headshot: boolean;
-    weaponId: WeaponId;
+    weaponId: DamageWeaponId;
     at: number;
   } | null;
   damageFlashAt: number;
@@ -144,11 +169,12 @@ interface GameStoreState {
   setLocalAlive: (alive: boolean, killerName?: string | null) => void;
   setRespawnCountdown: (sec: number) => void;
   consumeAmmo: (weapon: WeaponId) => void;
+  consumeGrenade: () => boolean;
   setReloadState: (reloading: boolean, progress?: number) => void;
   finishReload: (weapon: WeaponId) => void;
   refillAllAmmo: () => void;
   triggerHitmarker: (headshot: boolean, killed: boolean) => void;
-  triggerKillBanner: (victimName: string, headshot: boolean, weaponId: WeaponId) => void;
+  triggerKillBanner: (victimName: string, headshot: boolean, weaponId: DamageWeaponId) => void;
   pushKillFeed: (item: Omit<KillFeedItem, "id" | "timestamp">) => void;
   setScoreboard: (entries: ScoreboardEntry[]) => void;
 
@@ -196,6 +222,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   respawnCountdown: 0,
   ammo: initialAmmo(),
   reserveAmmo: initialReserve(),
+  grenades: 2,
   isReloading: false,
   reloadProgress: 0,
   hitmarker: null,
@@ -234,6 +261,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     worldRuntime.entities.clear();
     worldRuntime.tracers.length = 0;
     worldRuntime.impacts.length = 0;
+    worldRuntime.explosions.length = 0;
+    worldRuntime.grenadeThrowQueue.length = 0;
     worldRuntime.pickupCooldowns.clear();
     set((s) => ({
       phase: "playing",
@@ -246,6 +275,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       respawnCountdown: 0,
       ammo: initialAmmo(),
       reserveAmmo: initialReserve(),
+      grenades: 2,
       isReloading: false,
       reloadProgress: 0,
       killFeed: [],
@@ -259,6 +289,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     worldRuntime.entities.clear();
     worldRuntime.tracers.length = 0;
     worldRuntime.impacts.length = 0;
+    worldRuntime.explosions.length = 0;
+    worldRuntime.grenadeThrowQueue.length = 0;
     worldRuntime.pickupCooldowns.clear();
     const myId = get().localId;
     const me = room.players.find((p) => p.id === myId);
@@ -276,6 +308,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       respawnCountdown: 0,
       ammo: initialAmmo(),
       reserveAmmo: initialReserve(),
+      grenades: 2,
       isReloading: false,
       reloadProgress: 0,
       killFeed: [],
@@ -348,6 +381,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       ammo: { ...s.ammo, [weapon]: Math.max(0, s.ammo[weapon] - 1) },
     })),
 
+  consumeGrenade: () => {
+    const cur = get().grenades;
+    if (cur <= 0) return false;
+    set({ grenades: cur - 1 });
+    return true;
+  },
+
   setReloadState: (isReloading, reloadProgress = 0) =>
     set({ isReloading, reloadProgress }),
 
@@ -370,6 +410,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({
       ammo: initialAmmo(),
       reserveAmmo: initialReserve(),
+      grenades: 2,
     }),
 
   triggerHitmarker: (headshot, killed) =>

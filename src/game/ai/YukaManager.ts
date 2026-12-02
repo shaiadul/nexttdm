@@ -17,6 +17,7 @@ import { pushImpact, pushTracer, worldRuntime } from "../state/useGameStore";
 import type {
   BotDifficulty,
   BotNetSnapshot,
+  DamageWeaponId,
   LiveEntityState,
   TeamId,
   Vec3Tuple,
@@ -33,7 +34,7 @@ export interface BotCombatCallbacks {
     victimName: string;
     victimTeam: TeamId;
     victimIsBot: boolean;
-    weaponId: WeaponId;
+    weaponId: DamageWeaponId;
     headshot: boolean;
   }) => void;
   onLocalPlayerDamaged: (
@@ -811,7 +812,7 @@ export class YukaAIManager {
     attackerName: string,
     attackerTeam: TeamId,
     attackerIsBot: boolean,
-    weaponId: WeaponId,
+    weaponId: DamageWeaponId,
     headshot: boolean,
     callbacks: BotCombatCallbacks
   ): { killed: boolean; hpLeft: number } {

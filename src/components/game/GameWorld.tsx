@@ -20,6 +20,7 @@ import type { ScoreboardEntry, TeamId, WeaponId } from "@/game/types";
 import { ArenaScene } from "./ArenaScene";
 import { CombatantModel } from "./CombatantModel";
 import { EffectsManager } from "./EffectsManager";
+import { GrenadeManager } from "./GrenadeManager";
 import {
   LocalPlayerController,
   type LocalHitBotPayload,
@@ -355,6 +356,44 @@ export function GameWorld() {
     [yukaManager, handleCombatCallbacks]
   );
 
+  const handleLocalSelfGrenadeDamage = useCallback(
+    (damage: number) => {
+      const store = useGameStore.getState();
+      if (!store.localAlive || store.phase !== "playing") return;
+
+      if (store.mode === "bots") {
+        const nextHp = Math.max(0, store.localHp - damage);
+        store.setLocalHp(nextHp, true);
+        if (nextHp <= 0) {
+          localStatsRef.current.deaths += 1;
+          store.setLocalAlive(false, "Frag Grenade");
+          store.setRespawnCountdown(3);
+          store.pushKillFeed({
+            attackerName: store.playerName,
+            attackerTeam: store.localTeam,
+            victimName: store.playerName,
+            victimTeam: store.localTeam,
+            weaponId: "grenade",
+            headshot: false,
+          });
+        }
+      } else if (store.mode === "multiplayer") {
+        networkManager.reportHit({
+          targetId: store.localId,
+          targetIsBot: false,
+          damage,
+          headshot: false,
+          weaponId: "grenade",
+          attackerIsBot: true,
+          attackerId: "self-frag",
+          attackerName: "Frag Grenade",
+          attackerTeam: store.localTeam === "alpha" ? "omega" : "alpha",
+        });
+      }
+    },
+    []
+  );
+
   useFrame((_, rawDelta) => {
     const store = useGameStore.getState();
     if (store.phase !== "playing") return;
@@ -461,6 +500,10 @@ export function GameWorld() {
         <BotUnit key={bot.id} bot={bot} localTeam={localTeam} />
       ))}
       <RemotePlayers />
+      <GrenadeManager
+        onHitBot={handleLocalHitBot}
+        onSelfDamage={handleLocalSelfGrenadeDamage}
+      />
       <EffectsManager />
     </>
   );

@@ -6,6 +6,8 @@ export type MatchPhase = "lobby" | "playing" | "ended";
 
 export type WeaponId = "carbine" | "smg" | "shotgun" | "railgun";
 
+export type DamageWeaponId = WeaponId | "grenade";
+
 export type BotDifficulty = "recruit" | "tactical" | "veteran";
 
 export type Vec3Tuple = [number, number, number];
@@ -110,9 +112,27 @@ export interface KillFeedItem {
   attackerTeam: TeamId;
   victimName: string;
   victimTeam: TeamId;
-  weaponId: WeaponId;
+  weaponId: DamageWeaponId;
   headshot: boolean;
   timestamp: number;
+}
+
+export interface ExplosionEvent {
+  id: string;
+  position: Vec3Tuple;
+  radius: number;
+  seed: number;
+  createdAt: number;
+}
+
+export interface PendingGrenadeThrow {
+  id: string;
+  throwerId: string;
+  throwerName: string;
+  throwerTeam: TeamId;
+  origin: Vec3Tuple;
+  velocity: Vec3Tuple;
+  isLocal: boolean;
 }
 
 export interface TracerEvent {

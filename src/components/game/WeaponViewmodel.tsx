@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameStore, worldRuntime } from "@/game/state/useGameStore";
@@ -213,11 +213,14 @@ function RealisticGunGeometry({ weaponId }: { weaponId: WeaponId }) {
 export function WeaponViewmodel({
   recoilKickRef,
   moveSpeedRef,
+  externalRootRef,
 }: {
   recoilKickRef: React.MutableRefObject<number>;
   moveSpeedRef: React.MutableRefObject<number>;
+  externalRootRef?: React.MutableRefObject<THREE.Group | null>;
 }) {
-  const rootRef = useRef<THREE.Group>(null);
+  const internalRootRef = useRef<THREE.Group>(null);
+  const rootRef = externalRootRef ?? internalRootRef;
   const rigRef = useRef<THREE.Group>(null);
   const muzzleRef = useRef<THREE.Group>(null);
   const adsBlendRef = useRef(0);
@@ -226,6 +229,14 @@ export function WeaponViewmodel({
   const isReloading = useGameStore((s) => s.isReloading);
   const reloadProgress = useGameStore((s) => s.reloadProgress);
   const localAlive = useGameStore((s) => s.localAlive);
+
+  // Prevent Three.js frustum culling from hiding close viewmodel meshes while sprinting
+  useEffect(() => {
+    if (!rootRef.current) return;
+    rootRef.current.traverse((obj) => {
+      obj.frustumCulled = false;
+    });
+  }, [selectedWeapon, rootRef]);
 
   useFrame((state, rawDelta) => {
     const camera = state.camera;
@@ -244,24 +255,26 @@ export function WeaponViewmodel({
 
     const speed = moveSpeedRef.current;
     const t = state.clock.elapsedTime;
-    const bobScale = (1 - ads * 0.8) * Math.min(1, speed / 7);
-    const bobX = Math.cos(t * 9.5) * 0.007 * bobScale;
-    const bobY = Math.abs(Math.sin(t * 9.5)) * 0.009 * bobScale;
+    const bobScale = (1 - ads * 0.8) * Math.min(1, speed / 7.5);
+    const bobX = Math.cos(t * 9.5) * 0.006 * bobScale;
+    const bobY = Math.abs(Math.sin(t * 9.5)) * 0.008 * bobScale;
 
     const kick = recoilKickRef.current;
     const reloadDip = isReloading ? Math.sin(reloadProgress * Math.PI) * 0.18 : 0;
     const reloadTilt = isReloading ? Math.sin(reloadProgress * Math.PI) * 0.65 : 0;
 
+    // Keep gun safely beyond near clip plane even during sprint/recoil
     const x = THREE.MathUtils.lerp(0.22, 0, ads) + bobX;
     const y = THREE.MathUtils.lerp(-0.2, -0.148, ads) - bobY - reloadDip;
-    const z = THREE.MathUtils.lerp(-0.44, -0.32, ads) + kick * 0.34;
+    const z = THREE.MathUtils.lerp(-0.52, -0.4, ads) + kick * 0.25;
 
     rigRef.current.position.set(x, y, z);
     rigRef.current.rotation.set(
-      kick * 0.5 - reloadTilt,
+      kick * 0.45 - reloadTilt,
       THREE.MathUtils.lerp(-0.03, 0, ads),
-      reloadTilt * 0.38
+      reloadTilt * 0.35
     );
+    rootRef.current.updateMatrixWorld(true);
 
     if (muzzleRef.current) {
       muzzleRef.current.visible = kick > 0.035;

@@ -38,7 +38,7 @@ export function GameCanvas() {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ fov: 68, near: 0.08, far: 260, position: [24, 15, 28] }}
+        camera={{ fov: 68, near: 0.03, far: 260, position: [24, 15, 28] }}
         gl={{
           antialias: true,
           powerPreference: "high-performance",

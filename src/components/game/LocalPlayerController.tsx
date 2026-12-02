@@ -17,10 +17,11 @@ import { castCombatRay } from "@/game/physics/CombatPhysics";
 import {
   pushImpact,
   pushTracer,
+  queueGrenadeThrow,
   useGameStore,
   worldRuntime,
 } from "@/game/state/useGameStore";
-import type { TeamId, Vec3Tuple, WeaponId } from "@/game/types";
+import type { DamageWeaponId, TeamId, Vec3Tuple, WeaponId } from "@/game/types";
 import { WeaponViewmodel } from "./WeaponViewmodel";
 
 const _forward = new THREE.Vector3();
@@ -32,7 +33,7 @@ export interface LocalHitBotPayload {
   targetId: string;
   damage: number;
   headshot: boolean;
-  weaponId: WeaponId;
+  weaponId: DamageWeaponId;
 }
 
 export function LocalPlayerController({
@@ -47,6 +48,7 @@ export function LocalPlayerController({
   const { world, rapier } = useRapier();
 
   const bodyRef = useRef<RapierRigidBody>(null);
+  const weaponRootRef = useRef<THREE.Group>(null);
   const yawRef = useRef(Math.PI);
   const pitchRef = useRef(0);
   const recoilPitchRef = useRef(0);
@@ -58,6 +60,7 @@ export function LocalPlayerController({
   const rightMouseDownRef = useRef(false);
   const semiFiredRef = useRef(false);
   const lastFireAtRef = useRef(0);
+  const lastGrenadeAtRef = useRef(0);
   const reloadStartRef = useRef(0);
   const lastNetSyncRef = useRef(0);
   const respawnAtRef = useRef(0);
@@ -136,6 +139,45 @@ export function LocalPlayerController({
     soundEngine.playReload();
   }, []);
 
+  const throwGrenade = useCallback(() => {
+    const store = useGameStore.getState();
+    const now = performance.now();
+    if (now - lastGrenadeAtRef.current < 550) return;
+    if (!store.localAlive || store.pauseOpen) return;
+    if (!store.consumeGrenade()) return;
+
+    lastGrenadeAtRef.current = now;
+    soundEngine.playGrenadeThrow();
+
+    const dir = new THREE.Vector3(0, 0, -1)
+      .applyEuler(new THREE.Euler(pitchRef.current, yawRef.current, 0, "YXZ"))
+      .normalize();
+    const pos = bodyRef.current?.translation();
+    const ox = (pos?.x ?? worldRuntime.localPosition[0]) + dir.x * 0.75;
+    const oy = (pos?.y ?? worldRuntime.localPosition[1]) + 1.45 + dir.y * 0.55;
+    const oz = (pos?.z ?? worldRuntime.localPosition[2]) + dir.z * 0.75;
+
+    const vel: Vec3Tuple = [
+      dir.x * 19,
+      dir.y * 19 + 4.4,
+      dir.z * 19,
+    ];
+
+    queueGrenadeThrow({
+      id: Math.random().toString(36).slice(2, 10),
+      throwerId: store.localId,
+      throwerName: store.playerName,
+      throwerTeam: store.localTeam,
+      origin: [ox, oy, oz],
+      velocity: vel,
+      isLocal: true,
+    });
+
+    if (store.mode === "multiplayer") {
+      networkManager.sendGrenadeThrow([ox, oy, oz], vel);
+    }
+  }, []);
+
   // Input & Pointer Lock listeners
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -160,6 +202,11 @@ export function LocalPlayerController({
       // Reload
       if (e.code === "KeyR") {
         triggerReload();
+      }
+
+      // Throw Frag Grenade
+      if (e.code === "KeyG") {
+        throwGrenade();
       }
     };
 
@@ -260,7 +307,7 @@ export function LocalPlayerController({
       window.removeEventListener("wheel", onWheel);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
     };
-  }, [gl.domElement, switchWeapon, triggerReload]);
+  }, [gl.domElement, switchWeapon, triggerReload, throwGrenade]);
 
   // Track death -> start 3s respawn countdown in bot mode
   useEffect(() => {
@@ -413,6 +460,13 @@ export function LocalPlayerController({
       "YXZ"
     );
     camera.quaternion.setFromEuler(_euler);
+
+    // Sync weapon viewmodel in the exact same frame as camera update to prevent sprint flicker
+    if (weaponRootRef.current) {
+      weaponRootRef.current.position.copy(camera.position);
+      weaponRootRef.current.quaternion.copy(camera.quaternion);
+      weaponRootRef.current.updateMatrixWorld(true);
+    }
 
     worldRuntime.localPosition = [pos.x, pos.y, pos.z];
     worldRuntime.localYaw = yawRef.current;
@@ -652,6 +706,7 @@ export function LocalPlayerController({
       <WeaponViewmodel
         recoilKickRef={recoilKickRef}
         moveSpeedRef={moveSpeedRef}
+        externalRootRef={weaponRootRef}
       />
     </>
   );

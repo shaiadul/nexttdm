@@ -484,6 +484,9 @@ export function MainMenu() {
             <span className="border border-white/10 bg-slate-950/70 px-2 py-1">
               <strong className="text-sky-300">1-4 / R</strong> WEAPON
             </span>
+            <span className="border border-white/10 bg-slate-950/70 px-2 py-1">
+              <strong className="text-amber-300">G</strong> FRAG GRENADE
+            </span>
           </div>
         </div>
       </div>

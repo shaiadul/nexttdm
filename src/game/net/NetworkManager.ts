@@ -3,11 +3,13 @@ import { WEAPONS } from "../config/weapons";
 import {
   pushImpact,
   pushTracer,
+  queueGrenadeThrow,
   useGameStore,
   worldRuntime,
 } from "../state/useGameStore";
 import type {
   BotNetSnapshot,
+  DamageWeaponId,
   NetworkRoomState,
   TeamId,
   Vec3Tuple,
@@ -21,7 +23,7 @@ export interface IncomingBotDamage {
   targetId: string;
   damage: number;
   headshot: boolean;
-  weaponId: WeaponId;
+  weaponId: DamageWeaponId;
 }
 
 class NetworkManager {
@@ -170,6 +172,10 @@ class NetworkManager {
     this.send({ type: "player_shot", weaponId, origin, end });
   }
 
+  sendGrenadeThrow(origin: Vec3Tuple, velocity: Vec3Tuple) {
+    this.send({ type: "grenade_throw", origin, velocity });
+  }
+
   sendBotSync(bots: BotNetSnapshot[]) {
     this.send({ type: "bot_sync", bots });
   }
@@ -179,7 +185,7 @@ class NetworkManager {
     targetIsBot: boolean;
     damage: number;
     headshot: boolean;
-    weaponId: WeaponId;
+    weaponId: DamageWeaponId;
     attackerIsBot?: boolean;
     attackerId?: string;
     attackerName?: string;
@@ -198,7 +204,7 @@ class NetworkManager {
     targetTeam: TeamId;
     damage: number;
     headshot: boolean;
-    weaponId: WeaponId;
+    weaponId: DamageWeaponId;
   }) {
     this.send({ type: "bot_killed", ...payload });
   }
@@ -316,6 +322,19 @@ class NetworkManager {
         soundEngine.playShot(weaponId, 0.35);
         break;
       }
+      case "remote_grenade_throw": {
+        queueGrenadeThrow({
+          id: Math.random().toString(36).slice(2, 10),
+          throwerId: String(msg.id),
+          throwerName: String(msg.name || "Operator"),
+          throwerTeam: (msg.team as TeamId) || "alpha",
+          origin: msg.origin as Vec3Tuple,
+          velocity: msg.velocity as Vec3Tuple,
+          isLocal: false,
+        });
+        soundEngine.playGrenadeThrow();
+        break;
+      }
       case "bot_states": {
         const bots = (msg.bots as BotNetSnapshot[]) || [];
         for (const b of bots) {
@@ -361,7 +380,7 @@ class NetworkManager {
             targetId: String(msg.targetId),
             damage: Number(msg.damage),
             headshot: Boolean(msg.headshot),
-            weaponId: (msg.weaponId as WeaponId) || "carbine",
+            weaponId: (msg.weaponId as DamageWeaponId) || "carbine",
           });
         }
         break;
@@ -395,7 +414,7 @@ class NetworkManager {
             store.triggerKillBanner(
               String(msg.targetName),
               Boolean(msg.headshot),
-              (msg.weaponId as WeaponId) || "carbine"
+              (msg.weaponId as DamageWeaponId) || "carbine"
             );
           }
           store.pushKillFeed({
@@ -403,7 +422,7 @@ class NetworkManager {
             attackerTeam: msg.attackerTeam as TeamId,
             victimName: String(msg.targetName),
             victimTeam: msg.targetTeam as TeamId,
-            weaponId: (msg.weaponId as WeaponId) || "carbine",
+            weaponId: (msg.weaponId as DamageWeaponId) || "carbine",
             headshot: Boolean(msg.headshot),
           });
         }

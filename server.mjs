@@ -345,6 +345,22 @@ app.prepare().then(() => {
           );
           break;
         }
+        case "grenade_throw": {
+          if (room.phase !== "playing") return;
+          broadcastRoom(
+            room,
+            {
+              type: "remote_grenade_throw",
+              id: clientId,
+              name: player.name,
+              team: player.team,
+              origin: msg.origin,
+              velocity: msg.velocity,
+            },
+            clientId
+          );
+          break;
+        }
         case "bot_sync": {
           if (room.phase !== "playing" || room.hostId !== clientId) return;
           broadcastRoom(

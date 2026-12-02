@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   Bot,
   Crosshair,
+  Flame,
   LogOut,
   RotateCcw,
   Shield,
@@ -101,6 +102,7 @@ export function GameHUD() {
   const selectedWeapon = useGameStore((s) => s.selectedWeapon);
   const ammo = useGameStore((s) => s.ammo);
   const reserveAmmo = useGameStore((s) => s.reserveAmmo);
+  const grenades = useGameStore((s) => s.grenades);
   const isReloading = useGameStore((s) => s.isReloading);
   const reloadProgress = useGameStore((s) => s.reloadProgress);
   const hitmarker = useGameStore((s) => s.hitmarker);
@@ -312,7 +314,9 @@ export function GameHUD() {
               {item.attackerName}
             </span>
             <span className="bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-200">
-              {WEAPONS[item.weaponId].shortName}
+              {item.weaponId === "grenade"
+                ? "FRAG"
+                : WEAPONS[item.weaponId].shortName}
               {item.headshot ? " ⌖" : ""}
             </span>
             <span
@@ -472,19 +476,31 @@ export function GameHUD() {
               / {reserveAmmo[selectedWeapon]}
             </span>
           </div>
-          <div className="mt-2 flex gap-1">
-            {WEAPON_LIST.map((w) => (
-              <div
-                key={w.id}
-                className={`clip-chamfer-sm px-2.5 py-0.5 font-mono text-[10px] font-black ${
-                  w.id === selectedWeapon
-                    ? "bg-sky-500 text-slate-950"
-                    : "bg-white/10 text-slate-400"
-                }`}
-              >
-                {w.slot}:{w.shortName}
-              </div>
-            ))}
+          <div className="mt-2 flex items-center justify-end gap-2">
+            <div
+              className={`clip-chamfer-sm flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px] font-black ${
+                grenades > 0
+                  ? "border-amber-400/40 bg-amber-500/20 text-amber-300"
+                  : "border-white/10 bg-white/5 text-slate-500"
+              }`}
+            >
+              <Flame className="h-3 w-3" />
+              G:FRAG ×{grenades}
+            </div>
+            <div className="flex gap-1">
+              {WEAPON_LIST.map((w) => (
+                <div
+                  key={w.id}
+                  className={`clip-chamfer-sm px-2.5 py-0.5 font-mono text-[10px] font-black ${
+                    w.id === selectedWeapon
+                      ? "bg-sky-500 text-slate-950"
+                      : "bg-white/10 text-slate-400"
+                  }`}
+                >
+                  {w.slot}:{w.shortName}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
