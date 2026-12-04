@@ -16,6 +16,7 @@ import { networkManager } from "@/game/net/NetworkManager";
 import { castCombatRay } from "@/game/physics/CombatPhysics";
 import {
   pushImpact,
+  pushShellCasing,
   pushTracer,
   queueGrenadeThrow,
   useGameStore,
@@ -547,6 +548,20 @@ export function LocalPlayerController({
             eyeOrigin[1] - 0.14 + _lookDir.y * 0.45,
             eyeOrigin[2] + _right.z * 0.18 + _lookDir.z * 0.45,
           ];
+
+          // Eject spinning brass shell casing from receiver right port
+          pushShellCasing(
+            [
+              eyeOrigin[0] + _right.x * 0.24 + _lookDir.x * 0.28,
+              eyeOrigin[1] - 0.14 + _lookDir.y * 0.28,
+              eyeOrigin[2] + _right.z * 0.24 + _lookDir.z * 0.28,
+            ],
+            [
+              _right.x * (2.6 + Math.random() * 1.1) + vx * 0.3,
+              2.2 + Math.random() * 0.8,
+              _right.z * (2.6 + Math.random() * 1.1) + vz * 0.3,
+            ]
+          );
 
           let anyHit = false;
           let anyHeadshot = false;

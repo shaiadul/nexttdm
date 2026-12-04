@@ -125,6 +125,13 @@ export interface ExplosionEvent {
   createdAt: number;
 }
 
+export interface ShellCasingEvent {
+  id: string;
+  position: Vec3Tuple;
+  velocity: Vec3Tuple;
+  createdAt: number;
+}
+
 export interface PendingGrenadeThrow {
   id: string;
   throwerId: string;

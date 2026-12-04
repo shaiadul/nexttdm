@@ -12,6 +12,7 @@ import type {
   NetworkRoomState,
   PendingGrenadeThrow,
   ScoreboardEntry,
+  ShellCasingEvent,
   TeamId,
   TracerEvent,
   Vec3Tuple,
@@ -27,6 +28,7 @@ export const worldRuntime = {
   tracers: [] as TracerEvent[],
   impacts: [] as ImpactEvent[],
   explosions: [] as ExplosionEvent[],
+  shells: [] as ShellCasingEvent[],
   grenadeThrowQueue: [] as PendingGrenadeThrow[],
   pickupCooldowns: new Map<string, number>(),
   localPosition: [0, 1.5, -31] as Vec3Tuple,
@@ -58,6 +60,18 @@ export function pushExplosion(position: Vec3Tuple, radius = 8.5) {
   });
   if (worldRuntime.explosions.length > 12) {
     worldRuntime.explosions.shift();
+  }
+}
+
+export function pushShellCasing(position: Vec3Tuple, velocity: Vec3Tuple) {
+  worldRuntime.shells.push({
+    id: Math.random().toString(36).slice(2, 10),
+    position,
+    velocity,
+    createdAt: performance.now(),
+  });
+  if (worldRuntime.shells.length > 24) {
+    worldRuntime.shells.shift();
   }
 }
 
@@ -476,6 +490,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     worldRuntime.tracers.length = 0;
     worldRuntime.impacts.length = 0;
     worldRuntime.explosions.length = 0;
+    worldRuntime.shells.length = 0;
     worldRuntime.grenadeThrowQueue.length = 0;
     worldRuntime.pickupCooldowns.clear();
     set((s) => ({
@@ -504,6 +519,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     worldRuntime.tracers.length = 0;
     worldRuntime.impacts.length = 0;
     worldRuntime.explosions.length = 0;
+    worldRuntime.shells.length = 0;
     worldRuntime.grenadeThrowQueue.length = 0;
     worldRuntime.pickupCooldowns.clear();
     const myId = get().localId;

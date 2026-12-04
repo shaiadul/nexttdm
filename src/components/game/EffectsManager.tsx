@@ -7,10 +7,12 @@ import { worldRuntime } from "@/game/state/useGameStore";
 
 const MAX_TRACERS = 40;
 const MAX_IMPACTS = 40;
+const MAX_SHELLS = 24;
 const MAX_EXPLOSIONS = 6;
 const PUFFS_PER_EXP = 5;
 const DEBRIS_PER_EXP = 14;
 const EXPLOSION_DURATION_MS = 1050;
+const SHELL_DURATION_MS = 950;
 
 const _up = new THREE.Vector3(0, 1, 0);
 const _from = new THREE.Vector3();
@@ -33,6 +35,7 @@ function hash01(seed: number): number {
 export function EffectsManager() {
   const tracerMeshesRef = useRef<(THREE.Mesh | null)[]>([]);
   const impactMeshesRef = useRef<(THREE.Mesh | null)[]>([]);
+  const shellMeshesRef = useRef<(THREE.Mesh | null)[]>([]);
 
   const expFlashRef = useRef<(THREE.Mesh | null)[]>([]);
   const expLightRef = useRef<(THREE.PointLight | null)[]>([]);
@@ -61,6 +64,12 @@ export function EffectsManager() {
       now - worldRuntime.explosions[0].createdAt > EXPLOSION_DURATION_MS
     ) {
       worldRuntime.explosions.shift();
+    }
+    while (
+      worldRuntime.shells.length > 0 &&
+      now - worldRuntime.shells[0].createdAt > SHELL_DURATION_MS
+    ) {
+      worldRuntime.shells.shift();
     }
 
     // 1. Bullet Tracers
@@ -101,7 +110,7 @@ export function EffectsManager() {
       mat.opacity = 0.85 * (1 - age);
     }
 
-    // 2. Impact Sparks
+    // 2. Impact Dust Puffs & Hit Sparks
     for (let i = 0; i < MAX_IMPACTS; i++) {
       const mesh = impactMeshesRef.current[i];
       if (!mesh) continue;
@@ -112,14 +121,48 @@ export function EffectsManager() {
       }
 
       const age = (now - imp.createdAt) / 240;
-      const scale = imp.isHit ? (imp.headshot ? 0.34 : 0.24) : 0.16;
+      const scale = imp.isHit ? (imp.headshot ? 0.34 : 0.24) : 0.24;
 
       mesh.visible = true;
-      mesh.position.set(imp.position[0], imp.position[1], imp.position[2]);
-      mesh.scale.setScalar(scale * (1 + age * 0.9));
+      mesh.position.set(
+        imp.position[0],
+        imp.position[1] + (imp.isHit ? 0 : age * 0.25),
+        imp.position[2]
+      );
+      mesh.scale.setScalar(scale * (1 + age * 1.4));
       const mat = mesh.material as THREE.MeshBasicMaterial;
-      mat.color.set(imp.headshot ? "#facc15" : imp.color);
-      mat.opacity = Math.max(0, 1 - age);
+      mat.color.set(
+        imp.headshot ? "#facc15" : imp.isHit ? "#dc2626" : "#d6d3d1"
+      );
+      mat.opacity = Math.max(0, (1 - age) * (imp.isHit ? 0.9 : 0.65));
+    }
+
+    // 2b. Spinning Ejected Brass Shell Casings
+    for (let i = 0; i < MAX_SHELLS; i++) {
+      const mesh = shellMeshesRef.current[i];
+      if (!mesh) continue;
+      const sh = worldRuntime.shells[i];
+      if (!sh) {
+        mesh.visible = false;
+        continue;
+      }
+
+      const age = (now - sh.createdAt) / SHELL_DURATION_MS;
+      const tSec = (now - sh.createdAt) / 1000;
+      const sx = sh.position[0] + sh.velocity[0] * tSec;
+      const sy = Math.max(
+        0.04,
+        sh.position[1] + sh.velocity[1] * tSec - 0.5 * 14 * tSec * tSec
+      );
+      const sz = sh.position[2] + sh.velocity[2] * tSec;
+
+      mesh.visible = true;
+      mesh.position.set(sx, sy, sz);
+      mesh.rotation.set(tSec * 24, tSec * 18, tSec * 14);
+      (mesh.material as THREE.MeshStandardMaterial).opacity = Math.max(
+        0,
+        1 - Math.pow(age, 2)
+      );
     }
 
     // 3. Multi-Stage Grenade Explosions
@@ -281,6 +324,24 @@ export function EffectsManager() {
         >
           <sphereGeometry args={[1, 8, 8]} />
           <meshBasicMaterial color="#fbbf24" transparent opacity={0.9} />
+        </mesh>
+      ))}
+      {Array.from({ length: MAX_SHELLS }).map((_, idx) => (
+        <mesh
+          key={`sh-${idx}`}
+          ref={(el) => {
+            shellMeshesRef.current[idx] = el;
+          }}
+          visible={false}
+        >
+          <cylinderGeometry args={[0.011, 0.011, 0.042, 6]} />
+          <meshStandardMaterial
+            color="#d4a017"
+            metalness={0.85}
+            roughness={0.25}
+            transparent
+            opacity={1}
+          />
         </mesh>
       ))}
       {Array.from({ length: MAX_EXPLOSIONS }).map((_, expIdx) => (

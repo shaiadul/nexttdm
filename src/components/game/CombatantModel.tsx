@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { getArenaTextures } from "@/game/graphics/ProceduralTextures";
 import { worldRuntime } from "@/game/state/useGameStore";
 import type { TeamId, WeaponId } from "@/game/types";
 
@@ -14,13 +15,14 @@ interface CombatantModelProps {
 }
 
 /**
- * Realistic modern tactical operator character model (FAST helmet, ballistic goggles, plate carrier, BDU, rifle).
+ * Realistic tactical soldier character with contoured limbs, BDU camo textures, domed helmet & rifle.
  */
 export function CombatantModel({
   entityId,
   team,
   isEnemy,
 }: CombatantModelProps) {
+  const textures = useMemo(() => getArenaTextures(), []);
   const rootRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
@@ -28,12 +30,11 @@ export function CombatantModel({
   const hpBarGroupRef = useRef<THREE.Group>(null);
   const hpFillRef = useRef<THREE.Mesh>(null);
 
-  // Authentic military squad uniforms: Navy/Slate Urban (Alpha) vs Desert/Coyote PMC (Omega)
-  const bduShirt = team === "alpha" ? "#2f435a" : "#746850";
-  const bduPants = team === "alpha" ? "#374151" : "#5c5340";
-  const rigVest = team === "alpha" ? "#1f252d" : "#5c4c38";
-  const helmetColor = team === "alpha" ? "#283546" : "#6c614b";
-  const armbandColor = team === "alpha" ? "#2563eb" : "#b91c1c";
+  const camoTex =
+    team === "alpha" ? textures.camoAlphaColor : textures.camoOmegaColor;
+  const rigVest = team === "alpha" ? "#21262d" : "#564836";
+  const helmetColor = team === "alpha" ? "#29333f" : "#675c47";
+  const armbandColor = team === "alpha" ? "#2e548a" : "#8f2c27";
 
   useFrame((state) => {
     const camera = state.camera;
@@ -73,128 +74,130 @@ export function CombatantModel({
       {/* Overhead Tactical Health Bar */}
       <group ref={hpBarGroupRef} position={[0, 2.18, 0]}>
         <mesh>
-          <planeGeometry args={[0.96, 0.11]} />
-          <meshBasicMaterial color="#111827" transparent opacity={0.85} />
+          <planeGeometry args={[0.92, 0.09]} />
+          <meshBasicMaterial color="#111418" transparent opacity={0.82} />
         </mesh>
         <mesh ref={hpFillRef} position={[0, 0, 0.005]}>
-          <planeGeometry args={[0.88, 0.06]} />
-          <meshBasicMaterial color={isEnemy ? "#ef4444" : "#3b82f6"} />
+          <planeGeometry args={[0.86, 0.05]} />
+          <meshBasicMaterial color={isEnemy ? "#dc2626" : "#3b82f6"} />
         </mesh>
       </group>
 
-      {/* Articulated Combat Legs & Tactical Boots */}
-      <group ref={leftLegRef} position={[-0.16, 0.82, 0]}>
+      {/* Articulated Cylindrical Legs + Knee Pads + Boots */}
+      <group ref={leftLegRef} position={[-0.15, 0.84, 0]}>
         <mesh position={[0, -0.34, 0]} castShadow>
-          <boxGeometry args={[0.2, 0.68, 0.22]} />
-          <meshStandardMaterial color={bduPants} roughness={0.9} />
+          <cylinderGeometry args={[0.105, 0.088, 0.68, 10]} />
+          <meshStandardMaterial map={camoTex} roughness={0.92} />
         </mesh>
-        <mesh position={[0, -0.32, -0.115]}>
-          <boxGeometry args={[0.14, 0.16, 0.04]} />
-          <meshStandardMaterial color="#1c1917" roughness={0.8} />
+        <mesh position={[0, -0.32, -0.095]}>
+          <boxGeometry args={[0.12, 0.14, 0.04]} />
+          <meshStandardMaterial color="#1c1c1b" roughness={0.85} />
         </mesh>
-        {/* Boot */}
-        <mesh position={[0, -0.73, -0.04]} castShadow>
-          <boxGeometry args={[0.21, 0.16, 0.3]} />
-          <meshStandardMaterial color="#1f1b18" roughness={0.85} />
+        <mesh position={[0, -0.74, -0.035]} castShadow>
+          <boxGeometry args={[0.18, 0.16, 0.28]} />
+          <meshStandardMaterial color="#1f1c19" roughness={0.88} />
         </mesh>
       </group>
 
-      <group ref={rightLegRef} position={[0.16, 0.82, 0]}>
+      <group ref={rightLegRef} position={[0.15, 0.84, 0]}>
         <mesh position={[0, -0.34, 0]} castShadow>
-          <boxGeometry args={[0.2, 0.68, 0.22]} />
-          <meshStandardMaterial color={bduPants} roughness={0.9} />
+          <cylinderGeometry args={[0.105, 0.088, 0.68, 10]} />
+          <meshStandardMaterial map={camoTex} roughness={0.92} />
         </mesh>
-        <mesh position={[0, -0.32, -0.115]}>
-          <boxGeometry args={[0.14, 0.16, 0.04]} />
-          <meshStandardMaterial color="#1c1917" roughness={0.8} />
+        <mesh position={[0, -0.32, -0.095]}>
+          <boxGeometry args={[0.12, 0.14, 0.04]} />
+          <meshStandardMaterial color="#1c1c1b" roughness={0.85} />
         </mesh>
-        {/* Boot */}
-        <mesh position={[0, -0.73, -0.04]} castShadow>
-          <boxGeometry args={[0.21, 0.16, 0.3]} />
-          <meshStandardMaterial color="#1f1b18" roughness={0.85} />
+        <mesh position={[0, -0.74, -0.035]} castShadow>
+          <boxGeometry args={[0.18, 0.16, 0.28]} />
+          <meshStandardMaterial color="#1f1c19" roughness={0.88} />
         </mesh>
       </group>
 
-      {/* BDU Torso & Tactical Plate Carrier Vest */}
-      <mesh position={[0, 1.14, 0]} castShadow>
-        <boxGeometry args={[0.5, 0.64, 0.28]} />
-        <meshStandardMaterial color={bduShirt} roughness={0.9} />
+      {/* Contoured Torso & Tactical Plate Carrier */}
+      <mesh position={[0, 1.15, 0]} castShadow>
+        <cylinderGeometry args={[0.25, 0.21, 0.62, 12]} />
+        <meshStandardMaterial map={camoTex} roughness={0.92} />
       </mesh>
-      {/* Plate Carrier + Mag Pouches */}
-      <mesh position={[0, 1.16, 0]} castShadow>
-        <boxGeometry args={[0.53, 0.5, 0.34]} />
-        <meshStandardMaterial color={rigVest} roughness={0.82} />
+      <mesh position={[0, 1.17, 0]} castShadow>
+        <boxGeometry args={[0.48, 0.46, 0.31]} />
+        <meshStandardMaterial color={rigVest} roughness={0.86} />
       </mesh>
-      <mesh position={[-0.12, 1.04, -0.19]}>
-        <boxGeometry args={[0.1, 0.16, 0.06]} />
-        <meshStandardMaterial color={rigVest} roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 1.04, -0.19]}>
-        <boxGeometry args={[0.1, 0.16, 0.06]} />
-        <meshStandardMaterial color={rigVest} roughness={0.8} />
-      </mesh>
-      <mesh position={[0.12, 1.04, -0.19]}>
-        <boxGeometry args={[0.1, 0.16, 0.06]} />
-        <meshStandardMaterial color={rigVest} roughness={0.8} />
-      </mesh>
-      {/* Backpack */}
-      <mesh position={[0, 1.18, 0.22]} castShadow>
-        <boxGeometry args={[0.34, 0.42, 0.15]} />
-        <meshStandardMaterial color={rigVest} roughness={0.85} />
+      {/* Mag Pouches */}
+      {[-0.12, 0, 0.12].map((px, i) => (
+        <mesh key={i} position={[px, 1.05, -0.175]}>
+          <boxGeometry args={[0.09, 0.15, 0.05]} />
+          <meshStandardMaterial color={rigVest} roughness={0.84} />
+        </mesh>
+      ))}
+      {/* Tactical Pack */}
+      <mesh position={[0, 1.18, 0.2]} castShadow>
+        <boxGeometry args={[0.32, 0.4, 0.14]} />
+        <meshStandardMaterial color={rigVest} roughness={0.88} />
       </mesh>
 
-      {/* Arms + Team Recognition Armband */}
-      <mesh position={[-0.33, 1.18, -0.05]} rotation={[0.3, 0, 0.12]} castShadow>
-        <boxGeometry args={[0.15, 0.48, 0.16]} />
-        <meshStandardMaterial color={bduShirt} roughness={0.9} />
-      </mesh>
-      <mesh position={[-0.35, 1.24, -0.05]} rotation={[0.3, 0, 0.12]}>
-        <boxGeometry args={[0.16, 0.09, 0.17]} />
-        <meshStandardMaterial color={armbandColor} roughness={0.8} />
-      </mesh>
-      <mesh position={[0.32, 1.18, -0.14]} rotation={[0.85, 0, -0.1]} castShadow>
-        <boxGeometry args={[0.15, 0.48, 0.16]} />
-        <meshStandardMaterial color={bduShirt} roughness={0.9} />
-      </mesh>
+      {/* Cylindrical Arms + Team Patch */}
+      <group position={[-0.3, 1.24, -0.04]} rotation={[0.32, 0, 0.12]}>
+        <mesh position={[0, -0.16, 0]} castShadow>
+          <cylinderGeometry args={[0.072, 0.062, 0.48, 10]} />
+          <meshStandardMaterial map={camoTex} roughness={0.92} />
+        </mesh>
+        <mesh position={[0, -0.06, 0]}>
+          <cylinderGeometry args={[0.076, 0.076, 0.08, 10]} />
+          <meshStandardMaterial color={armbandColor} roughness={0.85} />
+        </mesh>
+      </group>
+      <group position={[0.29, 1.24, -0.12]} rotation={[0.85, 0, -0.1]}>
+        <mesh position={[0, -0.16, 0]} castShadow>
+          <cylinderGeometry args={[0.072, 0.062, 0.48, 10]} />
+          <meshStandardMaterial map={camoTex} roughness={0.92} />
+        </mesh>
+      </group>
 
-      {/* Neck & Head (Skin) + FAST Ballistic Helmet & Goggles (y = 1.44..1.84) */}
+      {/* Head & Rounded FAST Ballistic Helmet + Goggles */}
       <mesh position={[0, 1.56, 0]} castShadow>
-        <boxGeometry args={[0.26, 0.28, 0.28]} />
-        <meshStandardMaterial color="#c99e7d" roughness={0.75} />
+        <sphereGeometry args={[0.14, 12, 10]} />
+        <meshStandardMaterial color="#bfa084" roughness={0.78} />
       </mesh>
-      {/* Helmet Shell */}
-      <mesh position={[0, 1.69, 0.01]} castShadow>
-        <boxGeometry args={[0.35, 0.22, 0.36]} />
-        <meshStandardMaterial color={helmetColor} roughness={0.65} metalness={0.15} />
+      {/* Domed Helmet Shell */}
+      <mesh position={[0, 1.63, 0.01]} castShadow>
+        <sphereGeometry args={[0.185, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+        <meshStandardMaterial color={helmetColor} roughness={0.68} metalness={0.18} />
       </mesh>
       {/* NVG Shroud Mount */}
-      <mesh position={[0, 1.71, -0.18]}>
-        <boxGeometry args={[0.08, 0.08, 0.04]} />
+      <mesh position={[0, 1.71, -0.17]}>
+        <boxGeometry args={[0.06, 0.07, 0.035]} />
         <meshStandardMaterial color="#18181b" metalness={0.7} roughness={0.4} />
       </mesh>
-      {/* Tinted Ballistic Goggles */}
-      <mesh position={[0, 1.61, -0.15]}>
-        <boxGeometry args={[0.27, 0.08, 0.04]} />
-        <meshStandardMaterial color="#111827" metalness={0.85} roughness={0.18} />
+      {/* Ballistic Goggles */}
+      <mesh position={[0, 1.61, -0.13]}>
+        <boxGeometry args={[0.23, 0.07, 0.06]} />
+        <meshStandardMaterial color="#101318" metalness={0.85} roughness={0.18} />
       </mesh>
 
       {/* Held Tactical Rifle */}
-      <group position={[0.28, 1.14, -0.4]}>
+      <group position={[0.27, 1.14, -0.4]}>
         <mesh castShadow>
-          <boxGeometry args={[0.06, 0.09, 0.56]} />
-          <meshStandardMaterial color="#181b20" metalness={0.75} roughness={0.35} />
+          <boxGeometry args={[0.055, 0.085, 0.56]} />
+          <meshStandardMaterial
+            map={textures.gunMetalColor}
+            normalMap={textures.gunMetalNormal}
+            color="#a3aab3"
+            metalness={0.78}
+            roughness={0.35}
+          />
         </mesh>
         <mesh position={[0, 0.01, -0.4]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.015, 0.018, 0.36, 8]} />
-          <meshStandardMaterial color="#111317" metalness={0.85} roughness={0.3} />
+          <cylinderGeometry args={[0.014, 0.017, 0.36, 10]} />
+          <meshStandardMaterial color="#14161a" metalness={0.85} roughness={0.3} />
         </mesh>
         <mesh position={[0, -0.07, -0.05]}>
-          <boxGeometry args={[0.036, 0.11, 0.06]} />
+          <boxGeometry args={[0.034, 0.11, 0.058]} />
           <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.5} />
         </mesh>
         <group ref={muzzleRef} position={[0, 0.01, -0.6]} visible={false}>
           <mesh>
-            <octahedronGeometry args={[0.09, 0]} />
+            <octahedronGeometry args={[0.085, 0]} />
             <meshBasicMaterial color="#ffbd4a" />
           </mesh>
         </group>

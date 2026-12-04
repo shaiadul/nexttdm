@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, Sky } from "@react-three/drei";
+import { Environment, Lightformer, Sky, Sparkles } from "@react-three/drei";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import {
@@ -12,36 +12,11 @@ import {
 } from "@/game/config/arena";
 import { getArenaTextures } from "@/game/graphics/ProceduralTextures";
 import { worldRuntime } from "@/game/state/useGameStore";
-
-function StylizedPineTree({
-  position,
-  scale = 1,
-}: {
-  position: [number, number, number];
-  scale?: number;
-}) {
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 2.2, 0]} castShadow>
-        <cylinderGeometry args={[0.32, 0.48, 4.4, 8]} />
-        <meshStandardMaterial color="#4a3728" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 5.2, 0]} castShadow>
-        <coneGeometry args={[2.2, 4.2, 8]} />
-        <meshStandardMaterial color="#2f4f33" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 7.2, 0]} castShadow>
-        <coneGeometry args={[1.6, 3.4, 8]} />
-        <meshStandardMaterial color="#385e3c" roughness={0.9} />
-      </mesh>
-    </group>
-  );
-}
+import { CompoundProps, SurroundingEnvironment } from "./CompoundProps";
 
 function WatchTower({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
-      {/* Steel Legs */}
       {[
         [-1.4, -1.4],
         [1.4, -1.4],
@@ -50,18 +25,16 @@ function WatchTower({ position }: { position: [number, number, number] }) {
       ].map(([lx, lz], i) => (
         <mesh key={i} position={[lx, 5.5, lz]} castShadow>
           <boxGeometry args={[0.32, 11, 0.32]} />
-          <meshStandardMaterial color="#3b424c" metalness={0.6} roughness={0.5} />
+          <meshStandardMaterial color="#3c4045" metalness={0.65} roughness={0.5} />
         </mesh>
       ))}
-      {/* Observation Cabin */}
       <mesh position={[0, 11.8, 0]} castShadow>
         <boxGeometry args={[3.8, 2.4, 3.8]} />
-        <meshStandardMaterial color="#6d757d" roughness={0.8} />
+        <meshStandardMaterial color="#6e6b64" roughness={0.85} />
       </mesh>
-      {/* Roof */}
       <mesh position={[0, 13.3, 0]} castShadow>
         <boxGeometry args={[4.4, 0.35, 4.4]} />
-        <meshStandardMaterial color="#363c44" metalness={0.5} roughness={0.5} />
+        <meshStandardMaterial color="#36393d" metalness={0.55} roughness={0.55} />
       </mesh>
     </group>
   );
@@ -84,52 +57,49 @@ function PickupCrate({
     if (groupRef.current) {
       groupRef.current.visible = available;
       if (available) {
-        groupRef.current.rotation.y = clock.elapsedTime * 1.1;
+        groupRef.current.rotation.y = clock.elapsedTime * 0.9;
         groupRef.current.position.y =
-          position[1] + 0.12 + Math.sin(clock.elapsedTime * 2.5) * 0.06;
+          position[1] + 0.1 + Math.sin(clock.elapsedTime * 2.2) * 0.04;
       }
     }
   });
 
   return (
     <group>
-      {/* Steel floor pad */}
       <mesh position={[position[0], position[1] - 0.56, position[2]]} receiveShadow>
         <boxGeometry args={[1.4, 0.08, 1.4]} />
-        <meshStandardMaterial color="#333942" metalness={0.6} roughness={0.5} />
+        <meshStandardMaterial color="#33363b" metalness={0.6} roughness={0.55} />
       </mesh>
 
-      <group ref={groupRef} position={[position[0], position[1] + 0.12, position[2]]}>
+      <group ref={groupRef} position={[position[0], position[1] + 0.1, position[2]]}>
         {type === "health" ? (
           <>
-            {/* Realistic Tactical First-Aid Case */}
             <mesh castShadow>
               <boxGeometry args={[0.64, 0.36, 0.48]} />
-              <meshStandardMaterial color="#e5e7eb" roughness={0.45} metalness={0.1} />
+              <meshStandardMaterial color="#cfd4da" roughness={0.55} metalness={0.15} />
             </mesh>
             <mesh position={[0, 0.19, 0]}>
               <boxGeometry args={[0.28, 0.03, 0.09]} />
-              <meshStandardMaterial color="#dc2626" roughness={0.4} />
+              <meshStandardMaterial color="#991b1b" roughness={0.5} />
             </mesh>
             <mesh position={[0, 0.19, 0]}>
               <boxGeometry args={[0.09, 0.03, 0.28]} />
-              <meshStandardMaterial color="#dc2626" roughness={0.4} />
+              <meshStandardMaterial color="#991b1b" roughness={0.5} />
             </mesh>
           </>
         ) : (
           <>
-            {/* Olive Drab Steel Ammo Can */}
             <mesh castShadow>
               <boxGeometry args={[0.62, 0.38, 0.42]} />
-              <meshStandardMaterial color="#4b5842" roughness={0.6} metalness={0.45} />
+              <meshStandardMaterial color="#4a513e" roughness={0.68} metalness={0.42} />
             </mesh>
             <mesh position={[0, 0.14, 0]}>
               <boxGeometry args={[0.64, 0.08, 0.44]} />
-              <meshStandardMaterial color="#384232" roughness={0.55} metalness={0.5} />
+              <meshStandardMaterial color="#363c2d" roughness={0.6} metalness={0.45} />
             </mesh>
             <mesh position={[0, 0, 0.215]}>
               <boxGeometry args={[0.24, 0.14, 0.02]} />
-              <meshStandardMaterial color="#d4a017" metalness={0.7} roughness={0.3} />
+              <meshStandardMaterial color="#a68428" metalness={0.7} roughness={0.35} />
             </mesh>
           </>
         )}
@@ -143,122 +113,124 @@ export function ArenaScene() {
 
   return (
     <group>
-      {/* Clear Daylight Sky & Horizon */}
-      <color attach="background" args={["#b6d2eb"]} />
-      <fog attach="fog" args={["#c7dceb", 65, 190]} />
+      {/* Bright Natural Daylight Sky & Horizon */}
+      <color attach="background" args={["#cfd9e3"]} />
+      <fog attach="fog" args={["#cfd9e3", 62, 185]} />
       <Sky
         distance={450000}
-        sunPosition={[65, 52, 35]}
-        inclination={0.52}
+        sunPosition={[48, 56, 28]}
+        inclination={0.56}
         azimuth={0.22}
-        turbidity={4.5}
-        rayleigh={1.1}
-        mieCoefficient={0.004}
+        turbidity={4.8}
+        rayleigh={1.25}
+        mieCoefficient={0.005}
         mieDirectionalG={0.82}
       />
 
-      {/* Local Daylight IBL Reflections */}
+      {/* Bright Daylight Sun & Sky Bounce IBL */}
       <Environment resolution={256} frames={1}>
         <Lightformer
           form="rect"
-          intensity={2.6}
-          color="#fff7e6"
-          scale={[45, 20, 1]}
-          position={[35, 30, 20]}
+          intensity={3.4}
+          color="#fff4e0"
+          scale={[45, 22, 1]}
+          position={[45, 34, 24]}
           rotation={[Math.PI / 4, -Math.PI / 4, 0]}
         />
         <Lightformer
           form="ring"
-          intensity={1.6}
-          color="#cfe7ff"
-          scale={28}
-          position={[0, 35, 0]}
+          intensity={2.1}
+          color="#dbeafe"
+          scale={30}
+          position={[0, 38, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={0.9}
-          color="#9aa3ad"
+          intensity={1.25}
+          color="#9e9689"
           scale={[50, 50, 1]}
           position={[0, -10, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
         />
       </Environment>
 
-      {/* Natural Daylight Sun & Sky Fill */}
-      <hemisphereLight args={["#dbeafe", "#6e6556", 0.9]} />
+      {/* Crisp Natural Daylight & Ground Bounce Fill */}
+      <hemisphereLight args={["#e6f0fa", "#787064", 1.15]} />
       <directionalLight
-        position={[48, 64, 34]}
-        intensity={2.6}
-        color="#fff6e3"
+        position={[48, 58, 28]}
+        intensity={3.8}
+        color="#fff8eb"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={10}
-        shadow-camera-far={160}
+        shadow-camera-far={165}
         shadow-camera-left={-48}
         shadow-camera-right={48}
         shadow-camera-top={48}
         shadow-camera-bottom={-48}
-        shadow-bias={-0.00035}
+        shadow-bias={-0.0003}
       />
       <directionalLight
-        position={[-32, 24, -28]}
-        intensity={0.55}
-        color="#bfdbfe"
+        position={[-36, 26, -26]}
+        intensity={0.95}
+        color="#dbeafe"
       />
 
-      {/* Surrounding Daylight Grass Terrain Beyond Compound Walls */}
+      {/* Dry Arid Perimeter Ground Beyond Compound */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>
-        <planeGeometry args={[260, 260]} />
-        <meshStandardMaterial color="#586949" roughness={0.95} />
+        <planeGeometry args={[280, 280]} />
+        <meshStandardMaterial color="#665e4d" roughness={0.96} />
       </mesh>
 
-      {/* Courtyard Asphalt Floor */}
+      {/* Courtyard Weathered Asphalt Floor with Normal + Roughness PBR */}
       <RigidBody type="fixed" userData={{ kind: "world" }}>
         <CuboidCollider args={[42, 0.5, 42]} position={[0, -0.5, 0]} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
           <planeGeometry args={[84, 84]} />
           <meshStandardMaterial
             map={textures.asphaltColor}
-            bumpMap={textures.asphaltBump}
-            bumpScale={0.03}
-            roughness={0.86}
-            metalness={0.06}
+            normalMap={textures.asphaltNormal}
+            normalScale={new THREE.Vector2(0.7, 0.7)}
+            roughnessMap={textures.asphaltRoughness}
+            roughness={0.9}
+            metalness={0.14}
           />
         </mesh>
       </RigidBody>
 
-      {/* Painted Courtyard Tactical Markings */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -31]}>
-        <planeGeometry args={[28, 7]} />
-        <meshStandardMaterial color="#2563eb" transparent opacity={0.18} roughness={0.9} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 31]}>
-        <planeGeometry args={[28, 7]} />
-        <meshStandardMaterial color="#b91c1c" transparent opacity={0.18} roughness={0.9} />
-      </mesh>
-      {/* Yellow Painted Road / Yard Centerline */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
-        <planeGeometry args={[74, 0.32]} />
-        <meshStandardMaterial color="#eab308" transparent opacity={0.55} roughness={0.85} />
+      {/* Subtle Floating Sunlit Dust Motes */}
+      <Sparkles
+        count={65}
+        scale={[70, 10, 70]}
+        position={[0, 5, 0]}
+        size={1.2}
+        speed={0.2}
+        opacity={0.28}
+        color="#f5e6cc"
+      />
+
+      {/* Sun-Faded Courtyard Markings Decal */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, 0]} receiveShadow>
+        <planeGeometry args={[78, 78]} />
+        <meshStandardMaterial
+          map={textures.courtyardDecal}
+          transparent
+          roughness={0.92}
+          depthWrite={false}
+        />
       </mesh>
 
-      {/* Perimeter Watchtowers & Surrounding Compound Trees */}
+      {/* Perimeter Watchtowers */}
       <WatchTower position={[-44, 0, -42]} />
       <WatchTower position={[44, 0, 42]} />
-      <StylizedPineTree position={[-50, 0, -24]} scale={1.2} />
-      <StylizedPineTree position={[-54, 0, 8]} scale={1.35} />
-      <StylizedPineTree position={[-48, 0, 28]} scale={1.1} />
-      <StylizedPineTree position={[50, 0, -28]} scale={1.25} />
-      <StylizedPineTree position={[53, 0, 6]} scale={1.4} />
-      <StylizedPineTree position={[48, 0, 26]} scale={1.15} />
-      <StylizedPineTree position={[-18, 0, -50]} scale={1.3} />
-      <StylizedPineTree position={[22, 0, -52]} scale={1.2} />
-      <StylizedPineTree position={[-22, 0, 52]} scale={1.25} />
-      <StylizedPineTree position={[18, 0, 50]} scale={1.3} />
 
-      {/* Arena Walls, Shipping Containers, Timber Crates, and Steel Bridge */}
+      {/* Realistic Military Props & Exterior Industrial Skyline */}
+      <CompoundProps />
+      <SurroundingEnvironment />
+
+      {/* Arena Walls, Weathered Containers, Timber Crates, and Steel Bridge */}
       {ARENA_BOXES.map((box) => {
         const isContainer =
           box.id.startsWith("monolith") ||
@@ -268,15 +240,15 @@ export function ArenaScene() {
         const isDeck = box.tag === "deck";
 
         let map = textures.concreteColor;
-        let bump: THREE.CanvasTexture | undefined = textures.concreteBump;
-        let roughness = 0.85;
-        let metalness = 0.08;
-        let tint = "#e2e8f0";
+        let normalMap: THREE.CanvasTexture | undefined = textures.concreteNormal;
+        let roughness = 0.88;
+        let metalness = 0.06;
+        let tint = "#d6d1c8";
 
         if (isContainer) {
-          bump = textures.containerBump;
-          roughness = 0.55;
-          metalness = 0.45;
+          normalMap = textures.containerNormal;
+          roughness = 0.58;
+          metalness = 0.42;
           tint = "#ffffff";
           if (box.id.includes("alpha") || box.id.includes("west")) {
             map = textures.containerBlueColor;
@@ -287,16 +259,16 @@ export function ArenaScene() {
           }
         } else if (isWoodCrate) {
           map = textures.woodCrateColor;
-          bump = undefined;
-          roughness = 0.88;
+          normalMap = textures.woodCrateNormal;
+          roughness = 0.9;
           metalness = 0.04;
           tint = "#ffffff";
         } else if (isDeck) {
           map = textures.steelDeckColor;
-          bump = undefined;
-          roughness = 0.45;
-          metalness = 0.65;
-          tint = "#cbd5e1";
+          normalMap = undefined;
+          roughness = 0.5;
+          metalness = 0.62;
+          tint = "#b4b9bf";
         }
 
         return (
@@ -311,29 +283,48 @@ export function ArenaScene() {
               <boxGeometry args={box.size} />
               <meshStandardMaterial
                 map={map}
-                bumpMap={bump}
-                bumpScale={isContainer ? 0.06 : 0.03}
+                normalMap={normalMap}
+                normalScale={new THREE.Vector2(0.85, 0.85)}
                 color={tint}
                 roughness={roughness}
                 metalness={metalness}
               />
             </mesh>
 
-            {/* Concrete / Steel Top Trim Cap */}
             {!isWoodCrate && (
               <mesh position={[0, box.size[1] * 0.5 - 0.06, 0]}>
                 <boxGeometry
                   args={[box.size[0] + 0.05, 0.12, box.size[2] + 0.05]}
                 />
                 <meshStandardMaterial
-                  color="#3e4550"
-                  metalness={isContainer ? 0.6 : 0.15}
-                  roughness={0.6}
+                  color="#393c40"
+                  metalness={isContainer ? 0.55 : 0.15}
+                  roughness={0.68}
                 />
               </mesh>
             )}
 
-            {/* Industrial Safety Hazard Curb on Bridge Deck */}
+            {isContainer && (
+              <>
+                <mesh position={[box.size[0] * 0.5 + 0.02, 0, -box.size[2] * 0.16]}>
+                  <boxGeometry args={[0.04, box.size[1] * 0.88, 0.06]} />
+                  <meshStandardMaterial color="#8c9299" metalness={0.8} roughness={0.42} />
+                </mesh>
+                <mesh position={[box.size[0] * 0.5 + 0.02, 0, box.size[2] * 0.16]}>
+                  <boxGeometry args={[0.04, box.size[1] * 0.88, 0.06]} />
+                  <meshStandardMaterial color="#8c9299" metalness={0.8} roughness={0.42} />
+                </mesh>
+                <mesh position={[-box.size[0] * 0.5 - 0.02, 0, -box.size[2] * 0.16]}>
+                  <boxGeometry args={[0.04, box.size[1] * 0.88, 0.06]} />
+                  <meshStandardMaterial color="#8c9299" metalness={0.8} roughness={0.42} />
+                </mesh>
+                <mesh position={[-box.size[0] * 0.5 - 0.02, 0, box.size[2] * 0.16]}>
+                  <boxGeometry args={[0.04, box.size[1] * 0.88, 0.06]} />
+                  <meshStandardMaterial color="#8c9299" metalness={0.8} roughness={0.42} />
+                </mesh>
+              </>
+            )}
+
             {isDeck && (
               <mesh position={[0, -box.size[1] * 0.5 + 0.14, 0]}>
                 <boxGeometry
@@ -341,7 +332,7 @@ export function ArenaScene() {
                 />
                 <meshStandardMaterial
                   map={textures.hazardColor}
-                  roughness={0.7}
+                  roughness={0.78}
                   metalness={0.2}
                 />
               </mesh>
@@ -364,9 +355,9 @@ export function ArenaScene() {
             <boxGeometry args={ramp.size} />
             <meshStandardMaterial
               map={textures.steelDeckColor}
-              color="#9ca3af"
-              roughness={0.5}
-              metalness={0.6}
+              color="#91969c"
+              roughness={0.55}
+              metalness={0.58}
             />
           </mesh>
         </RigidBody>

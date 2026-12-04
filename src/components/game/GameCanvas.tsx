@@ -36,7 +36,7 @@ export function GameCanvas() {
   const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
 
   return (
-    <div className="fixed inset-0 bg-[#b6d2eb]">
+    <div className="fixed inset-0 bg-[#cfd9e3]">
       <Canvas
         shadows={shadowsEnabled}
         dpr={renderScale}
@@ -45,7 +45,7 @@ export function GameCanvas() {
           antialias: true,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.05,
+          toneMappingExposure: 1.22,
         }}
       >
         <Suspense fallback={null}>

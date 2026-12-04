@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { getArenaTextures } from "@/game/graphics/ProceduralTextures";
 import { useGameStore, worldRuntime } from "@/game/state/useGameStore";
 import type { WeaponId } from "@/game/types";
 
 function RealisticGunGeometry({ weaponId }: { weaponId: WeaponId }) {
-  const gunMetal = "#1f242b";
-  const darkSteel = "#111418";
-  const polymerFde = "#6b5d47";
-  const oliveStock = "#4b5340";
+  const textures = useMemo(() => getArenaTextures(), []);
+  const gunMetal = "#262a30";
+  const darkSteel = "#14161a";
+  const polymerFde = "#625643";
+  const oliveStock = "#464d3b";
 
   const isSniper = weaponId === "railgun";
   const isShotgun = weaponId === "shotgun";
@@ -21,37 +23,48 @@ function RealisticGunGeometry({ weaponId }: { weaponId: WeaponId }) {
 
   return (
     <group>
-      {/* Tactical Gloved Hands */}
+      {/* Tactical Gloved Hands & Camo Sleeve */}
       <group position={[0.01, -0.065, 0.14]} rotation={[0.28, 0, 0]}>
         <mesh>
           <boxGeometry args={[0.056, 0.085, 0.07]} />
-          <meshStandardMaterial color="#27272a" roughness={0.85} />
+          <meshStandardMaterial color="#232426" roughness={0.88} />
         </mesh>
       </group>
       <group position={[-0.025, -0.05, -0.14]} rotation={[0.15, 0.2, 0.2]}>
         <mesh>
           <boxGeometry args={[0.065, 0.058, 0.11]} />
-          <meshStandardMaterial color="#27272a" roughness={0.85} />
+          <meshStandardMaterial color="#232426" roughness={0.88} />
         </mesh>
-        {/* Forearm Sleeve */}
-        <mesh position={[-0.05, -0.05, 0.16]} rotation={[-0.25, -0.35, 0]}>
-          <boxGeometry args={[0.072, 0.072, 0.28]} />
-          <meshStandardMaterial color="#374151" roughness={0.9} />
+        <mesh
+          position={[-0.05, -0.05, 0.16]}
+          rotation={[Math.PI / 2 - 0.25, 0, 0.35]}
+        >
+          <cylinderGeometry args={[0.038, 0.044, 0.28, 12]} />
+          <meshStandardMaterial map={textures.camoAlphaColor} roughness={0.92} />
         </mesh>
       </group>
 
-      {/* Upper & Lower Receiver */}
+      {/* Upper & Lower Receiver with Brushed Gunmetal Normal Map */}
       <mesh position={[0, 0.01, 0]}>
         <boxGeometry args={[0.054, 0.068, receiverLen]} />
         <meshStandardMaterial
-          color={isSniper ? oliveStock : gunMetal}
-          metalness={0.78}
-          roughness={0.35}
+          map={isSniper ? undefined : textures.gunMetalColor}
+          normalMap={textures.gunMetalNormal}
+          normalScale={new THREE.Vector2(0.6, 0.6)}
+          color={isSniper ? oliveStock : "#cfd4dc"}
+          metalness={isSniper ? 0.35 : 0.8}
+          roughness={isSniper ? 0.65 : 0.32}
         />
       </mesh>
       <mesh position={[0, -0.022, 0.02]}>
         <boxGeometry args={[0.048, 0.036, receiverLen * 0.85]} />
-        <meshStandardMaterial color={darkSteel} metalness={0.7} roughness={0.45} />
+        <meshStandardMaterial
+          map={textures.gunMetalColor}
+          normalMap={textures.gunMetalNormal}
+          color="#a3aab3"
+          metalness={0.75}
+          roughness={0.4}
+        />
       </mesh>
 
       {/* Pistol Grip */}
@@ -97,21 +110,33 @@ function RealisticGunGeometry({ weaponId }: { weaponId: WeaponId }) {
         </mesh>
       )}
 
-      {/* Handguard / Pump Forend */}
-      <mesh position={[0, 0.006, -receiverLen * 0.5 - barrelLen * 0.28]}>
-        <boxGeometry
-          args={[
-            0.05,
-            0.054,
-            isShotgun ? 0.18 : barrelLen * 0.62,
-          ]}
-        />
-        <meshStandardMaterial
-          color={isShotgun ? "#4a3322" : isSniper ? oliveStock : gunMetal}
-          metalness={isShotgun ? 0.1 : 0.65}
-          roughness={isShotgun ? 0.78 : 0.42}
-        />
-      </mesh>
+      {/* Handguard / Tubular Shroud / Pump Forend */}
+      {isShotgun || isSniper ? (
+        <mesh position={[0, 0.006, -receiverLen * 0.5 - barrelLen * 0.28]}>
+          <boxGeometry
+            args={[0.05, 0.052, isShotgun ? 0.18 : barrelLen * 0.62]}
+          />
+          <meshStandardMaterial
+            color={isShotgun ? "#4a3322" : oliveStock}
+            metalness={isShotgun ? 0.1 : 0.4}
+            roughness={isShotgun ? 0.8 : 0.55}
+          />
+        </mesh>
+      ) : (
+        <mesh
+          position={[0, 0.012, -receiverLen * 0.5 - barrelLen * 0.28]}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <cylinderGeometry args={[0.026, 0.028, barrelLen * 0.64, 10]} />
+          <meshStandardMaterial
+            map={textures.gunMetalColor}
+            normalMap={textures.gunMetalNormal}
+            color={gunMetal}
+            metalness={0.75}
+            roughness={0.38}
+          />
+        </mesh>
+      )}
 
       {/* Vertical Foregrip on Carbine */}
       {weaponId === "carbine" && (
@@ -126,6 +151,24 @@ function RealisticGunGeometry({ weaponId }: { weaponId: WeaponId }) {
         <boxGeometry args={[0.024, 0.01, receiverLen + 0.1]} />
         <meshStandardMaterial color={darkSteel} metalness={0.8} roughness={0.35} />
       </mesh>
+
+      {/* Brass Ejection Port & Side PEQ-15 Tactical Laser Module */}
+      <mesh position={[0.028, 0.015, -0.02]}>
+        <boxGeometry args={[0.004, 0.022, 0.065]} />
+        <meshStandardMaterial color="#856b38" metalness={0.8} roughness={0.35} />
+      </mesh>
+      {!isShotgun && (
+        <group position={[0.036, 0.015, -receiverLen * 0.5 - 0.09]}>
+          <mesh>
+            <boxGeometry args={[0.024, 0.024, 0.075]} />
+            <meshStandardMaterial color={polymerFde} roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0, -0.039]}>
+            <cylinderGeometry args={[0.006, 0.006, 0.008, 8]} />
+            <meshBasicMaterial color="#dc2626" />
+          </mesh>
+        </group>
+      )}
 
       {/* Steel Barrel */}
       <mesh
